@@ -1,0 +1,3 @@
+20240101093000-1	20240101093000	1	reuters.com	https://example.com/article1		TAX_FNCACT;GENERAL_GOVERNMENT;LEADER					John Smith;Jane Doe		Example Organization		2.5,1.5,1.0,0.8,0.2,0.1,150
+20240102103000-2	20240102103000	1	nytimes.com	https://example.com/article2		TRADE;ECONOMY;DIPLOMACY					Donald Leader;Wang Wei		Trade Ministry;Commerce Dept		-1.8,0.5,2.3,0.6,0.3,0.15,200
+20240103120000-3	20240103120000	1	bbc.com	https://example.com/article3		ENVIRONMENT;CLIMATE;SUSTAINABILITY					Scientist One;Activist Two		Green Foundation;EPA		1.2,1.0,0.5,0.5,0.1,0.05,180
