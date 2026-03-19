@@ -14,6 +14,7 @@ mod config;
 mod daemon;
 mod data;
 mod db;
+mod enrich;
 mod error;
 mod mcp;
 mod models;
@@ -120,6 +121,9 @@ async fn run(cli: Cli) -> Result<ExitStatus> {
         // Schema introspection commands
         Command::Schema(cmd) => handle_schema(cmd, &cli.global).await,
 
+        // Article enrichment command
+        Command::Enrich(cmd) => handle_enrich(cmd, &cli.global).await,
+
         // Shell completions
         Command::Completions(cmd) => handle_completions(cmd),
     }
@@ -210,6 +214,10 @@ fn get_command_help() -> serde_json::Value {
             "subcommands": ["commands", "command", "output", "codes", "tools"]
         },
         {
+            "name": "enrich",
+            "description": "Enrich articles with GKG metadata and optionally fetch full text"
+        },
+        {
             "name": "completions",
             "description": "Generate shell completions"
         }
@@ -286,7 +294,7 @@ fn get_global_options_help() -> serde_json::Value {
 
 use cli::args::{
     AnalyticsCommand, ConfigCommand, DataCommand, DaemonCommand, DbCommand,
-    DocCommand, EventsCommand, GeoCommand, GkgCommand, GlobalArgs, SchemaCommand,
+    DocCommand, EnrichArgs, EventsCommand, GeoCommand, GkgCommand, GlobalArgs, SchemaCommand,
     ServeArgs, SkillCommand, TvAiCommand, TvCommand, CompletionsArgs, Shell,
 };
 use cli::handlers;
@@ -345,6 +353,10 @@ async fn handle_config(cmd: ConfigCommand, global: &GlobalArgs) -> Result<ExitSt
 
 async fn handle_schema(cmd: SchemaCommand, global: &GlobalArgs) -> Result<ExitStatus> {
     handlers::handle_schema(cmd, global).await
+}
+
+async fn handle_enrich(cmd: EnrichArgs, global: &GlobalArgs) -> Result<ExitStatus> {
+    handlers::handle_enrich(cmd, global).await
 }
 
 fn handle_completions(cmd: CompletionsArgs) -> Result<ExitStatus> {

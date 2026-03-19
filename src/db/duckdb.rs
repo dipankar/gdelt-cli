@@ -379,6 +379,57 @@ impl AnalyticsDb {
         Ok(results)
     }
 
+    /// Find GKG record by document URL
+    pub fn find_gkg_by_url(&self, url: &str) -> Result<Option<GkgRecord>> {
+        let mut stmt = self.conn.prepare(
+            r#"
+            SELECT gkg_record_id, date, source_common_name, document_identifier,
+                   themes, persons, organizations, locations,
+                   tone, positive_score, negative_score, polarity, word_count
+            FROM gkg
+            WHERE document_identifier = ?
+            LIMIT 1
+            "#,
+        )?;
+
+        let mut rows = stmt.query([url])?;
+
+        if let Some(row) = rows.next()? {
+            Ok(Some(GkgRecord {
+                gkg_record_id: row.get(0)?,
+                date: row.get(1)?,
+                source_common_name: row.get(2)?,
+                document_identifier: row.get(3)?,
+                themes: row.get::<_, Option<Vec<String>>>(4)?.unwrap_or_default(),
+                persons: row.get::<_, Option<Vec<String>>>(5)?.unwrap_or_default(),
+                organizations: row.get::<_, Option<Vec<String>>>(6)?.unwrap_or_default(),
+                locations: row.get::<_, Option<Vec<String>>>(7)?.unwrap_or_default(),
+                tone: row.get(8)?,
+                positive_score: row.get(9)?,
+                negative_score: row.get(10)?,
+                polarity: row.get(11)?,
+                word_count: row.get(12)?,
+            }))
+        } else {
+            Ok(None)
+        }
+    }
+
+    /// Batch lookup GKG records by multiple URLs
+    pub fn find_gkg_by_urls(&self, urls: &[&str]) -> Result<std::collections::HashMap<String, GkgRecord>> {
+        let mut results = std::collections::HashMap::new();
+
+        // For small batches, query individually
+        // For large batches, could optimize with temporary table
+        for url in urls {
+            if let Some(record) = self.find_gkg_by_url(url)? {
+                results.insert(url.to_string(), record);
+            }
+        }
+
+        Ok(results)
+    }
+
     /// Lookup event by ID
     pub fn lookup_event(&self, event_id: i64) -> Result<Option<EventRow>> {
         let mut stmt = self.conn.prepare(
@@ -564,6 +615,24 @@ pub enum ExportFormat {
     Parquet,
     Csv,
     Json,
+}
+
+/// GKG record from database
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct GkgRecord {
+    pub gkg_record_id: String,
+    pub date: Option<i64>,
+    pub source_common_name: Option<String>,
+    pub document_identifier: String,
+    pub themes: Vec<String>,
+    pub persons: Vec<String>,
+    pub organizations: Vec<String>,
+    pub locations: Vec<String>,
+    pub tone: Option<f64>,
+    pub positive_score: Option<f64>,
+    pub negative_score: Option<f64>,
+    pub polarity: Option<f64>,
+    pub word_count: Option<i32>,
 }
 
 /// Input validation and sanitization helpers for SQL queries

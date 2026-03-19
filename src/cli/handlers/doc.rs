@@ -4,13 +4,14 @@ use crate::api::client::GdeltClient;
 use crate::api::doc::{DocApi, DocSearchParams, DocTimelineParams, DocWordcloudParams};
 use crate::cli::args::{DocCommand, GlobalArgs, SortOrder, TimelineMode};
 use crate::cli::output::OutputWriter;
+use crate::enrich::{ArticleInput, EnrichmentService};
 use crate::error::{ExitStatus, Result};
 use std::time::Duration;
 
 /// Handle DOC commands
 pub async fn handle_doc(cmd: DocCommand, global: &GlobalArgs) -> Result<ExitStatus> {
     let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
-    let api = DocApi::new(client);
+    let api = DocApi::new(client.clone());
 
     match cmd {
         DocCommand::Search(args) => {
@@ -39,7 +40,55 @@ pub async fn handle_doc(cmd: DocCommand, global: &GlobalArgs) -> Result<ExitStat
 
             let response = api.search(params).await?;
             let output = OutputWriter::new(global);
-            output.write_value(&response)?;
+
+            // If enrichment is requested, enrich the articles
+            if args.enrich || args.fetch_text {
+                if !global.quiet {
+                    eprintln!("Enriching {} articles...", response.articles.len());
+                }
+
+                let service = if args.fetch_text {
+                    EnrichmentService::with_fetcher(client)?
+                } else {
+                    EnrichmentService::new()?
+                };
+
+                // Convert articles to ArticleInput
+                let inputs: Vec<ArticleInput> = response
+                    .articles
+                    .iter()
+                    .map(|a| ArticleInput::with_metadata(
+                        a.url.clone(),
+                        Some(a.title.clone()),
+                        Some(a.seendate.clone()),
+                        Some(a.domain.clone()),
+                        Some(a.language.clone()),
+                    ))
+                    .collect();
+
+                let (enriched, stats) = service
+                    .enrich_batch(inputs, args.fetch_text, args.fetch_concurrency)
+                    .await;
+
+                let result = serde_json::json!({
+                    "articles": enriched,
+                    "enrichment_stats": stats,
+                });
+
+                output.write_value(&result)?;
+
+                if !global.quiet {
+                    eprintln!();
+                    eprintln!("Enrichment complete:");
+                    eprintln!("  GKG found: {}/{}", stats.gkg_found, stats.total);
+                    eprintln!("  GKG local: {}", stats.gkg_local);
+                    if args.fetch_text {
+                        eprintln!("  Text fetched: {}", stats.text_fetched);
+                    }
+                }
+            } else {
+                output.write_value(&response)?;
+            }
 
             Ok(ExitStatus::Success)
         }

@@ -11,6 +11,7 @@ pub mod config;
 pub mod daemon;
 pub mod data;
 pub mod db;
+pub mod enrich;
 pub mod error;
 pub mod mcp;
 pub mod models;

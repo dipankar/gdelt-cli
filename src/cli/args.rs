@@ -230,6 +230,9 @@ pub enum Command {
     #[command(subcommand)]
     Schema(SchemaCommand),
 
+    /// Enrich articles with GKG metadata and optionally fetch full text
+    Enrich(EnrichArgs),
+
     /// Generate shell completions
     Completions(CompletionsArgs),
 }
@@ -298,6 +301,18 @@ pub struct DocSearchArgs {
     /// Maximum tone score (-10 to 10)
     #[arg(long)]
     pub tone_max: Option<f64>,
+
+    /// Enrich results with GKG metadata (themes, persons, orgs, tone)
+    #[arg(long)]
+    pub enrich: bool,
+
+    /// Fetch full article text (slow, use sparingly)
+    #[arg(long)]
+    pub fetch_text: bool,
+
+    /// Concurrent fetch limit for article text
+    #[arg(long, default_value = "5")]
+    pub fetch_concurrency: usize,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -1308,6 +1323,29 @@ pub struct ReportCustomArgs {
     /// Output file
     #[arg(short, long)]
     pub output: Option<PathBuf>,
+}
+
+// ============================================================================
+// Enrich Command
+// ============================================================================
+
+#[derive(Args, Debug)]
+pub struct EnrichArgs {
+    /// Article URL(s) to enrich
+    #[arg(required_unless_present = "stdin")]
+    pub urls: Vec<String>,
+
+    /// Read URLs from stdin (one per line)
+    #[arg(long)]
+    pub stdin: bool,
+
+    /// Fetch full article text
+    #[arg(long)]
+    pub fetch_text: bool,
+
+    /// Concurrent fetch limit
+    #[arg(long, default_value = "5")]
+    pub concurrency: usize,
 }
 
 // ============================================================================

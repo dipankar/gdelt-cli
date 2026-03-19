@@ -104,6 +104,19 @@ impl CacheDb {
                 value TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
             );
+
+            -- Article content cache (for fetched full text)
+            CREATE TABLE IF NOT EXISTS article_cache (
+                url_hash TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                title TEXT,
+                text_content TEXT NOT NULL,
+                word_count INTEGER,
+                fetched_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_article_cache_expires ON article_cache(expires_at);
             "#,
         )?;
 
@@ -381,6 +394,103 @@ impl CacheDb {
         format!("{:x}", hasher.finalize())
     }
 
+    // ========================================================================
+    // Article Cache Methods
+    // ========================================================================
+
+    /// Get cached article content by URL
+    pub fn get_article(&self, url: &str) -> Result<Option<ArticleContent>> {
+        let url_hash = Self::make_cache_key(url);
+        let now = Utc::now().timestamp();
+
+        let mut stmt = self.conn.prepare(
+            "SELECT url, title, text_content, word_count, fetched_at
+             FROM article_cache
+             WHERE url_hash = ? AND expires_at > ?",
+        )?;
+
+        let result = stmt.query_row(params![url_hash, now], |row| {
+            Ok(ArticleContent {
+                url: row.get(0)?,
+                title: row.get(1)?,
+                text: row.get(2)?,
+                word_count: row.get::<_, Option<i32>>(3)?.unwrap_or(0) as usize,
+                fetched_at: DateTime::from_timestamp(row.get::<_, i64>(4)?, 0)
+                    .unwrap_or_else(Utc::now),
+            })
+        });
+
+        match result {
+            Ok(entry) => Ok(Some(entry)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Store article content in cache
+    pub fn put_article(&self, content: &ArticleContent, ttl_days: i64) -> Result<()> {
+        let url_hash = Self::make_cache_key(&content.url);
+        let now = Utc::now();
+        let expires_at = now + Duration::days(ttl_days);
+
+        self.conn.execute(
+            "INSERT OR REPLACE INTO article_cache
+             (url_hash, url, title, text_content, word_count, fetched_at, expires_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)",
+            params![
+                url_hash,
+                content.url,
+                content.title,
+                content.text,
+                content.word_count as i32,
+                content.fetched_at.timestamp(),
+                expires_at.timestamp()
+            ],
+        )?;
+
+        Ok(())
+    }
+
+    /// Get article cache statistics
+    pub fn article_cache_stats(&self) -> Result<ArticleCacheStats> {
+        let count: i64 = self
+            .conn
+            .query_row("SELECT COUNT(*) FROM article_cache", [], |row| row.get(0))?;
+
+        let size: i64 = self.conn.query_row(
+            "SELECT COALESCE(SUM(LENGTH(text_content)), 0) FROM article_cache",
+            [],
+            |row| row.get(0),
+        )?;
+
+        let expired: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM article_cache WHERE expires_at < ?",
+            params![Utc::now().timestamp()],
+            |row| row.get(0),
+        )?;
+
+        Ok(ArticleCacheStats {
+            cached_articles: count as u64,
+            total_size_bytes: size as u64,
+            expired_count: expired as u64,
+        })
+    }
+
+    /// Clear expired article cache entries
+    pub fn prune_article_cache(&self) -> Result<u64> {
+        let now = Utc::now().timestamp();
+        let count = self
+            .conn
+            .execute("DELETE FROM article_cache WHERE expires_at < ?", params![now])?;
+        Ok(count as u64)
+    }
+
+    /// Clear all article cache
+    pub fn clear_article_cache(&self) -> Result<u64> {
+        let count = self.conn.execute("DELETE FROM article_cache", [])?;
+        Ok(count as u64)
+    }
+
     /// Check if a file has already been processed (downloaded and imported)
     pub fn is_file_processed(&self, file_id: &str) -> Result<bool> {
         let result: rusqlite::Result<i64> = self.conn.query_row(
@@ -477,4 +587,22 @@ pub struct CacheStats {
     pub api_cache_size_bytes: u64,
     pub downloads_tracked: u64,
     pub db_file_size_bytes: u64,
+}
+
+/// Fetched article content
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ArticleContent {
+    pub url: String,
+    pub title: Option<String>,
+    pub text: String,
+    pub word_count: usize,
+    pub fetched_at: DateTime<Utc>,
+}
+
+/// Article cache statistics
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ArticleCacheStats {
+    pub cached_articles: u64,
+    pub total_size_bytes: u64,
+    pub expired_count: u64,
 }
