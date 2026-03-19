@@ -1,0 +1,123 @@
+site_name: GDELT CLI
+site_description: Command-line interface for the GDELT Project — built for agents, optimized for automation
+site_url: https://dipankar.github.io/gdelt-cli
+repo_url: https://github.com/dipankar/gdelt-cli
+repo_name: dipankar/gdelt-cli
+edit_uri: edit/main/documentation/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.top
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      separator: '[\s\-\.]+'
+  - tags
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.critic
+  - pymdownx.caret
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.tilde
+  - tables
+  - attr_list
+  - md_in_html
+  - def_list
+  - footnotes
+  - toc:
+      permalink: true
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/dipankar/gdelt-cli
+  generator: false
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Quick Start: getting-started/quickstart.md
+    - Configuration: getting-started/configuration.md
+  - Guides:
+    - Searching News: guides/searching-news.md
+    - Geographic Data: guides/geographic-data.md
+    - TV Coverage: guides/tv-coverage.md
+    - Local Database: guides/local-database.md
+    - Analytics: guides/analytics.md
+    - Automation: guides/automation.md
+  - Integrations:
+    - MCP Server: integrations/mcp-server.md
+    - Claude Desktop: integrations/claude-desktop.md
+    - Background Daemon: integrations/daemon.md
+  - Reference:
+    - Commands:
+      - doc: reference/commands/doc.md
+      - geo: reference/commands/geo.md
+      - tv: reference/commands/tv.md
+      - events: reference/commands/events.md
+      - gkg: reference/commands/gkg.md
+      - analytics: reference/commands/analytics.md
+      - data: reference/commands/data.md
+      - db: reference/commands/db.md
+      - daemon: reference/commands/daemon.md
+    - Configuration Options: reference/config-options.md
+    - Output Formats: reference/output-formats.md
+    - Exit Codes: reference/exit-codes.md
+    - CAMEO Codes: reference/cameo-codes.md
+  - Appendix:
+    - FAQ: appendix/faq.md
+    - Troubleshooting: appendix/troubleshooting.md
+    - Changelog: appendix/changelog.md

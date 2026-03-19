@@ -15,12 +15,12 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
             let output = OutputWriter::new(global);
 
             let filters = EventFilters {
-                actor: args.actor,
-                event_code: args.event_code,
+                actor: args.actor.clone(),
+                event_code: args.event_code.clone(),
                 quad_class: args.quad_class,
-                country: args.country,
-                start_date: args.start,
-                end_date: args.end,
+                country: args.country.clone(),
+                start_date: args.start.clone(),
+                end_date: args.end.clone(),
                 goldstein_min: args.goldstein_min,
                 goldstein_max: args.goldstein_max,
                 limit: args.limit,
@@ -28,6 +28,34 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
             };
 
             let events = db.query_events(filters)?;
+
+            // If no results, check if we have any data and provide guidance
+            if events.is_empty() && !global.quiet {
+                let stats = db.stats()?;
+                if stats.events_count == 0 {
+                    eprintln!("No results found. No local event data available.");
+                    eprintln!();
+                    eprintln!("Sync data first:");
+                    eprintln!("  gdelt data sync");
+                    eprintln!("  gdelt data download events --start 2024-01-01 --end 2024-01-31");
+                } else {
+                    eprintln!("No results found for your query.");
+                    eprintln!();
+                    eprintln!("Try broadening your search:");
+                    if args.actor.is_some() || args.country.is_some() || args.event_code.is_some() {
+                        eprintln!("  - Remove filters (--actor, --country, --event-code)");
+                    }
+                    if args.start.is_some() || args.end.is_some() {
+                        eprintln!("  - Expand date range (--start, --end)");
+                    }
+                    if args.goldstein_min.is_some() || args.goldstein_max.is_some() {
+                        eprintln!("  - Adjust Goldstein scale filters");
+                    }
+                    eprintln!();
+                    eprintln!("Check available data range: gdelt data status");
+                }
+            }
+
             output.write_value(&events)?;
 
             Ok(ExitStatus::Success)

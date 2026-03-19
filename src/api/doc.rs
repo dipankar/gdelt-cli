@@ -41,6 +41,16 @@ impl DocApi {
         self.client.get_json(&url).await
     }
 
+    /// Get tone/sentiment distribution chart
+    ///
+    /// Returns a histogram of article tones from -100 (very negative) to +100 (very positive).
+    /// This is useful for understanding the overall sentiment of coverage on a topic.
+    #[instrument(skip(self))]
+    pub async fn tonechart(&self, params: DocTonechartParams) -> Result<DocTonechartResponse> {
+        let url = self.build_tonechart_url(&params);
+        self.client.get_json(&url).await
+    }
+
     fn build_search_url(&self, params: &DocSearchParams) -> String {
         let mut query_params = vec![
             ("query", params.query.as_str()),
@@ -126,6 +136,20 @@ impl DocApi {
 
         GdeltClient::build_url(endpoints::DOC_API, &query_params)
     }
+
+    fn build_tonechart_url(&self, params: &DocTonechartParams) -> String {
+        let mut query_params = vec![
+            ("query", params.query.as_str()),
+            ("mode", "ToneChart"),
+            ("format", "json"),
+        ];
+
+        if let Some(ref timespan) = params.timespan {
+            query_params.push(("timespan", timespan));
+        }
+
+        GdeltClient::build_url(endpoints::DOC_API, &query_params)
+    }
 }
 
 /// Parameters for DOC search
@@ -161,6 +185,13 @@ pub struct DocWordcloudParams {
     pub timespan: Option<String>,
 }
 
+/// Parameters for tone chart queries
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct DocTonechartParams {
+    pub query: String,
+    pub timespan: Option<String>,
+}
+
 /// Response from DOC search
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DocSearchResponse {
@@ -169,6 +200,11 @@ pub struct DocSearchResponse {
 }
 
 /// A news article from GDELT
+///
+/// Note: The `tone` field is not returned by the GDELT DOC API in ArtList mode.
+/// To get tone/sentiment data, use:
+/// - `gdelt doc timeline --mode tone` for aggregate tone over time
+/// - `gdelt analytics sentiment` with local database for detailed sentiment analysis
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Article {
     pub url: String,
@@ -185,6 +221,8 @@ pub struct Article {
     pub language: String,
     #[serde(default)]
     pub sourcecountry: String,
+    /// Note: This field is typically not populated in ArtList mode.
+    /// Use ToneChart mode or local analytics for tone data.
     #[serde(default)]
     pub tone: Option<f64>,
 }
@@ -218,4 +256,33 @@ pub struct DocWordcloudResponse {
 pub struct WordCloudEntry {
     pub word: String,
     pub weight: f64,
+}
+
+/// Response from tone chart queries
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DocTonechartResponse {
+    #[serde(default)]
+    pub tonechart: Vec<ToneBin>,
+}
+
+/// A tone histogram bin
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ToneBin {
+    /// Tone value from -100 (very negative) to +100 (very positive)
+    pub bin: i32,
+    /// Number of articles with this tone
+    #[serde(default)]
+    pub count: u32,
+    /// Sample articles at this tone level
+    #[serde(default)]
+    pub toparts: Vec<ToneArticle>,
+}
+
+/// A sample article from tone chart
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ToneArticle {
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub title: String,
 }

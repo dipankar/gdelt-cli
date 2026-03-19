@@ -21,10 +21,28 @@ impl GeoApi {
     }
 
     /// Search with geographic context
+    ///
+    /// Note: The GEO 2.0 API may be temporarily unavailable or have limited availability.
+    /// If you receive 404 errors, the API endpoint may have been deprecated.
+    /// Consider using the DOC API with location filters as an alternative.
     #[instrument(skip(self))]
     pub async fn search(&self, params: GeoSearchParams) -> Result<GeoSearchResponse> {
         let url = self.build_search_url(&params);
-        self.client.get_json(&url).await
+        match self.client.get_json(&url).await {
+            Ok(response) => Ok(response),
+            Err(crate::error::GdeltError::Api { message, status_code: Some(404) }) => {
+                Err(crate::error::GdeltError::Api {
+                    message: format!(
+                        "GEO API returned 404. The endpoint may be unavailable or deprecated. \
+                        Original error: {}. \
+                        Alternative: Use 'gdelt doc search' with location filters.",
+                        message
+                    ),
+                    status_code: Some(404),
+                })
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Get point data for mapping

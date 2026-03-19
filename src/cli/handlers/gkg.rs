@@ -16,6 +16,11 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
             let mut where_clauses = Vec::new();
             let mut params: Vec<Box<dyn duckdb::ToSql>> = Vec::new();
 
+            let has_theme_filter = args.theme.is_some();
+            let has_person_filter = args.person.is_some();
+            let has_org_filter = args.org.is_some();
+            let has_date_filter = args.start.is_some() || args.end.is_some();
+
             if let Some(ref theme) = args.theme {
                 let validated = validation::validate_theme(theme)?;
                 where_clauses.push("list_contains(themes, ?)".to_string());
@@ -63,6 +68,31 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
 
             let params_refs: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
             let result = db.query_with_params(&sql, &params_refs)?;
+
+            // If no results, check if we have any data and provide guidance
+            if result.rows.is_empty() && !global.quiet {
+                let stats = db.stats()?;
+                if stats.gkg_count == 0 {
+                    eprintln!("No results found. No local GKG data available.");
+                    eprintln!();
+                    eprintln!("Sync data first:");
+                    eprintln!("  gdelt data sync");
+                    eprintln!("  gdelt data download gkg --start 2024-01-01 --end 2024-01-31");
+                } else {
+                    eprintln!("No results found for your query.");
+                    eprintln!();
+                    eprintln!("Try broadening your search:");
+                    if has_theme_filter || has_person_filter || has_org_filter {
+                        eprintln!("  - Remove filters (--theme, --person, --org)");
+                    }
+                    if has_date_filter {
+                        eprintln!("  - Expand date range (--start, --end)");
+                    }
+                    eprintln!();
+                    eprintln!("Check available data range: gdelt data status");
+                }
+            }
+
             output.write_value(&result)?;
 
             Ok(ExitStatus::Success)

@@ -90,6 +90,14 @@ pub struct GlobalArgs {
     #[arg(long, global = true, default_value = "3")]
     pub retries: u32,
 
+    /// Wait and retry when rate limited (shows countdown)
+    #[arg(long, global = true)]
+    pub wait_on_rate_limit: bool,
+
+    /// Maximum wait time when rate limited (seconds)
+    #[arg(long, global = true, default_value = "120")]
+    pub max_rate_limit_wait: u64,
+
     /// Path to configuration file
     #[arg(short, long, global = true, env = "GDELT_CONFIG")]
     pub config: Option<PathBuf>,
@@ -645,6 +653,14 @@ pub struct DataSyncArgs {
     /// Data type to sync
     #[arg(short, long, value_enum)]
     pub data_type: Option<DataType>,
+
+    /// Quick sync: only fetch last 24 hours of data (fast)
+    #[arg(long)]
+    pub quick: bool,
+
+    /// Number of days to sync (default: sync all available)
+    #[arg(long)]
+    pub days: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

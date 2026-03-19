@@ -105,6 +105,81 @@ impl GdeltError {
     pub fn is_retryable(&self) -> bool {
         self.exit_status().is_retryable()
     }
+
+    /// Get a user-friendly message with guidance on how to resolve the error
+    pub fn user_message(&self) -> String {
+        match self {
+            Self::RateLimited { retry_after_secs } => {
+                format!(
+                    "Rate limited. Wait {} seconds or use --wait-on-rate-limit to auto-retry.\n\
+                     Tip: Enable caching to reduce API calls, or use local database for repeated queries.",
+                    retry_after_secs
+                )
+            }
+            Self::NotFound(msg) => {
+                if msg.contains("Event") || msg.contains("event") {
+                    format!(
+                        "{}.\n\
+                         Have you synced data? Try: gdelt data sync",
+                        msg
+                    )
+                } else {
+                    msg.clone()
+                }
+            }
+            Self::Api { message, status_code: Some(404) } => {
+                format!(
+                    "API endpoint not found. This may be a temporary issue or the endpoint may be deprecated.\n\
+                     Original error: {}\n\
+                     Check GDELT status: https://blog.gdeltproject.org/",
+                    message
+                )
+            }
+            Self::Api { message, .. } => {
+                if message.contains("HTML instead of JSON") {
+                    format!(
+                        "{}\n\
+                         The API may be temporarily unavailable. Try again later or check GDELT status.",
+                        message
+                    )
+                } else {
+                    message.clone()
+                }
+            }
+            Self::Database(msg) => {
+                format!(
+                    "Database error: {}\n\
+                     Try: gdelt db vacuum --analyze\n\
+                     If the problem persists, you may need to rebuild: rm ~/.local/share/gdelt/gdelt.duckdb && gdelt data sync",
+                    msg
+                )
+            }
+            Self::DuckDb(e) => {
+                format!(
+                    "Database error: {}\n\
+                     Try: gdelt db vacuum --analyze\n\
+                     If the problem persists, you may need to rebuild: rm ~/.local/share/gdelt/gdelt.duckdb && gdelt data sync",
+                    e
+                )
+            }
+            Self::Network(e) => {
+                format!(
+                    "Network error: {}\n\
+                     Check your internet connection and try again.\n\
+                     If behind a proxy, configure it in ~/.config/gdelt/config.toml",
+                    e
+                )
+            }
+            Self::Validation(msg) => {
+                format!(
+                    "Validation error: {}\n\
+                     Check your command syntax with: gdelt --help",
+                    msg
+                )
+            }
+            _ => self.to_string(),
+        }
+    }
 }
 
 /// Result type alias for GDELT operations

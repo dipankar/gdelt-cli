@@ -21,8 +21,19 @@ impl TvApi {
     }
 
     /// Search TV captions
+    ///
+    /// Note: The TV API requires a station parameter for clip searches.
+    /// Use `stations()` to get a list of available stations.
     #[instrument(skip(self))]
     pub async fn search(&self, params: TvSearchParams) -> Result<TvSearchResponse> {
+        // TV API requires station for ClipGallery mode
+        if params.station.is_none() {
+            return Err(crate::error::GdeltError::Validation(
+                "TV search requires a station parameter. Use --station to specify one \
+                (e.g., --station CNN, --station FOXNEWS, --station MSNBC). \
+                Run 'gdelt tv stations' to see available stations.".to_string()
+            ));
+        }
         let url = self.build_search_url(&params);
         self.client.get_json(&url).await
     }

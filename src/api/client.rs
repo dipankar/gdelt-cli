@@ -26,6 +26,10 @@ pub struct ClientConfig {
     pub timeout: Duration,
     pub retries: u32,
     pub user_agent: String,
+    /// Wait and retry when rate limited (shows countdown)
+    pub wait_on_rate_limit: bool,
+    /// Maximum wait time when rate limited (seconds)
+    pub max_rate_limit_wait: u64,
 }
 
 impl Default for ClientConfig {
@@ -34,6 +38,8 @@ impl Default for ClientConfig {
             timeout: Duration::from_secs(30),
             retries: 3,
             user_agent: format!("gdelt-cli/{}", env!("CARGO_PKG_VERSION")),
+            wait_on_rate_limit: false,
+            max_rate_limit_wait: 120,
         }
     }
 }
@@ -80,6 +86,8 @@ impl GdeltClient {
     #[instrument(skip(self), fields(url = %url))]
     pub async fn get(&self, url: &str) -> Result<Response> {
         let mut last_error = None;
+        let mut rate_limit_retries = 0;
+        const MAX_RATE_LIMIT_RETRIES: u32 = 3;
 
         for attempt in 0..=self.config.retries {
             if attempt > 0 {
@@ -102,6 +110,31 @@ impl GdeltClient {
                             .and_then(|v| v.to_str().ok())
                             .and_then(|v| v.parse().ok())
                             .unwrap_or(60);
+
+                        // If wait_on_rate_limit is enabled, wait and retry
+                        if self.config.wait_on_rate_limit && rate_limit_retries < MAX_RATE_LIMIT_RETRIES {
+                            let wait_time = retry_after.min(self.config.max_rate_limit_wait);
+
+                            eprintln!(
+                                "Rate limited. Waiting {}s before retrying... (attempt {}/{})",
+                                wait_time,
+                                rate_limit_retries + 1,
+                                MAX_RATE_LIMIT_RETRIES
+                            );
+
+                            // Show countdown
+                            for remaining in (1..=wait_time).rev() {
+                                if remaining % 10 == 0 || remaining <= 5 {
+                                    eprint!("\r  {} seconds remaining...  ", remaining);
+                                }
+                                tokio::time::sleep(Duration::from_secs(1)).await;
+                            }
+                            eprintln!("\r  Retrying now...              ");
+
+                            rate_limit_retries += 1;
+                            continue;
+                        }
+
                         return Err(GdeltError::RateLimited { retry_after_secs: retry_after });
                     }
 
@@ -134,7 +167,40 @@ impl GdeltClient {
     /// Execute a GET request and parse JSON response
     pub async fn get_json<T: serde::de::DeserializeOwned>(&self, url: &str) -> Result<T> {
         let response = self.get(url).await?;
+
+        // Check content type to provide better error messages
+        let content_type = response
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s.to_string())
+            .unwrap_or_default();
+
         let text = response.text().await.map_err(GdeltError::Network)?;
+
+        // If response is HTML, it's likely an error page
+        if content_type.contains("text/html") || text.trim().starts_with("<!DOCTYPE") || text.trim().starts_with("<html") {
+            return Err(GdeltError::Api {
+                message: "API returned HTML instead of JSON. The endpoint may be unavailable or deprecated.".to_string(),
+                status_code: None,
+            });
+        }
+
+        // If response is plain text (not JSON), it's likely an API error message
+        if !text.trim().starts_with('{') && !text.trim().starts_with('[') {
+            let error_msg = text.trim();
+            // Truncate long error messages
+            let display_msg = if error_msg.len() > 200 {
+                format!("{}...", &error_msg[..200])
+            } else {
+                error_msg.to_string()
+            };
+            return Err(GdeltError::Api {
+                message: format!("API error: {}", display_msg),
+                status_code: None,
+            });
+        }
+
         serde_json::from_str(&text).map_err(GdeltError::Json)
     }
 

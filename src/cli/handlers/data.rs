@@ -17,7 +17,7 @@ use std::time::Duration;
 pub async fn handle_data(cmd: DataCommand, global: &GlobalArgs) -> Result<ExitStatus> {
     match cmd {
         DataCommand::Download(download_cmd) => handle_download(download_cmd, global).await,
-        DataCommand::Sync(args) => handle_sync(args.data_type, global).await,
+        DataCommand::Sync(args) => handle_sync(args.data_type, args.quick, args.days, global).await,
         DataCommand::Status(args) => handle_status(args.detailed, global).await,
         DataCommand::List(args) => handle_list(args.data_type, global).await,
         DataCommand::Delete(args) => handle_delete(args, global).await,
@@ -126,13 +126,17 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
     Ok(ExitStatus::Success)
 }
 
-async fn handle_sync(data_type: Option<DataType>, global: &GlobalArgs) -> Result<ExitStatus> {
+async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>, global: &GlobalArgs) -> Result<ExitStatus> {
     let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
     let cache = CacheDb::open()?;
     let output = OutputWriter::new(global);
 
-    // Get latest files
-    let list = MasterFileList::fetch_latest(&client).await?;
+    // Calculate date range based on quick/days options
+    let days_to_sync = if quick {
+        1  // Quick sync: last 24 hours
+    } else {
+        days.unwrap_or(0)  // 0 means sync all available (via latest endpoint)
+    };
 
     let file_types: Vec<FileType> = match data_type {
         Some(DataType::Events) => vec![FileType::Events],
@@ -141,10 +145,38 @@ async fn handle_sync(data_type: Option<DataType>, global: &GlobalArgs) -> Result
         Some(DataType::All) | None => vec![FileType::Events, FileType::Gkg, FileType::Mentions],
     };
 
-    let files: Vec<_> = list.entries.iter()
-        .filter(|f| file_types.contains(&f.file_type))
-        .cloned()
-        .collect();
+    // Show helpful message for quick sync
+    if quick && !global.quiet {
+        eprintln!("Quick sync: fetching last 24 hours of data...");
+    } else if days.is_some() && !global.quiet {
+        eprintln!("Syncing last {} days of data...", days_to_sync);
+    }
+
+    // For quick sync or limited days, use the master file list with date filtering
+    let files: Vec<_> = if days_to_sync > 0 {
+        let list = MasterFileList::fetch(&client, false).await?;
+        let cutoff = chrono::Utc::now() - chrono::Duration::days(days_to_sync as i64);
+        let cutoff_date = cutoff.date_naive();
+
+        list.entries.iter()
+            .filter(|f| file_types.contains(&f.file_type))
+            .filter(|f| {
+                if let Some(dt) = f.datetime {
+                    dt.date() >= cutoff_date
+                } else {
+                    false
+                }
+            })
+            .cloned()
+            .collect()
+    } else {
+        // Get only the latest files (default behavior)
+        let list = MasterFileList::fetch_latest(&client).await?;
+        list.entries.iter()
+            .filter(|f| file_types.contains(&f.file_type))
+            .cloned()
+            .collect()
+    };
 
     if files.is_empty() {
         output.write_value(&json!({
@@ -155,10 +187,14 @@ async fn handle_sync(data_type: Option<DataType>, global: &GlobalArgs) -> Result
     }
 
     if global.dry_run {
+        let total_size: u64 = files.iter().map(|f| f.size).sum();
         output.write_value(&json!({
             "dry_run": true,
+            "mode": if quick { "quick" } else if days.is_some() { "days" } else { "latest" },
+            "days": days_to_sync,
             "files_available": files.len(),
-            "files": files.iter().map(|f| json!({
+            "total_size_mb": total_size / (1024 * 1024),
+            "files": files.iter().take(10).map(|f| json!({
                 "filename": f.filename(),
                 "type": f.file_type.as_str(),
                 "size": f.size,
@@ -178,10 +214,15 @@ async fn handle_sync(data_type: Option<DataType>, global: &GlobalArgs) -> Result
     let results = downloader.download_files(&files, &cache, mp.as_ref()).await?;
 
     let successful = results.iter().filter(|r| r.success).count();
+    let failed = results.iter().filter(|r| !r.success).count();
+    let total_size: u64 = results.iter().filter(|r| r.success).map(|r| r.size).sum();
 
     output.write_value(&json!({
         "status": "synced",
+        "mode": if quick { "quick" } else if days.is_some() { "days" } else { "latest" },
         "files_downloaded": successful,
+        "files_failed": failed,
+        "total_size_bytes": total_size,
     }))?;
 
     Ok(ExitStatus::Success)
