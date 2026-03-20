@@ -162,7 +162,7 @@ async fn call_doc_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = DocApi::new(client);
-            match api.search(&crate::api::doc::DocSearchParams {
+            match api.search(crate::api::doc::DocSearchParams {
                 query: input.query,
                 timespan: Some(input.timespan),
                 max_records: Some(input.max_records),
@@ -186,7 +186,7 @@ async fn call_events_query(id: Option<Value>, args: Option<&Value>) -> Value {
 
     match AnalyticsDb::open() {
         Ok(db) => {
-            let filters = crate::db::EventFilters {
+            let filters = crate::db::duckdb::EventFilters {
                 actor: input.actor,
                 event_code: input.event_code,
                 country: input.country,
@@ -296,11 +296,11 @@ async fn call_geo_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = GeoApi::new(client);
-            match api.search(&crate::api::geo::GeoSearchParams {
+            match api.search(crate::api::geo::GeoSearchParams {
                 query: input.query,
                 timespan: Some(input.timespan),
                 max_points: Some(input.max_points),
-                source_country: input.country,
+                country: input.country,
                 ..Default::default()
             }).await {
                 Ok(results) => tool_result(id, ToolResult::success(results)),
@@ -320,7 +320,7 @@ async fn call_tv_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = TvApi::new(client);
-            match api.search(&crate::api::tv::TvSearchParams {
+            match api.search(crate::api::tv::TvSearchParams {
                 query: input.query,
                 timespan: Some(input.timespan),
                 station: input.station,
