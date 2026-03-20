@@ -113,6 +113,7 @@ nav:
       - data: reference/commands/data.md
       - db: reference/commands/db.md
       - daemon: reference/commands/daemon.md
+      - enrich: reference/commands/enrich.md
     - Configuration Options: reference/config-options.md
     - Output Formats: reference/output-formats.md
     - Exit Codes: reference/exit-codes.md

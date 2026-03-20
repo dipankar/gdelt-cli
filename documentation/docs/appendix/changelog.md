@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [Unreleased]
 
 ### Added
+- Article enrichment system with GKG metadata lookup
+- `--enrich` flag for `doc search` — adds themes, persons, organizations, tone
+- `--fetch-text` flag — fetches full article text content
+- `--fetch-concurrency` flag — controls parallel text fetching
+- New `enrich` command for standalone URL enrichment
+- Article content caching for faster repeated lookups
 - Initial public release
 - DOC 2.0 API client for news article search
 - GEO 2.0 API client for geographic queries
@@ -51,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `events` — Local events database
 - `gkg` — Global Knowledge Graph
 - `analytics` — Trend and sentiment analysis
+- `enrich` — Article URL enrichment
 - `data` — Download and sync
 - `db` — Database management
 - `daemon` — Background service

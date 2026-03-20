@@ -50,6 +50,9 @@ gdelt doc search <QUERY> [OPTIONS]
 | `--theme <THEME>` | Filter by GKG theme | - |
 | `--tone-min <SCORE>` | Minimum tone score (-10 to 10) | - |
 | `--tone-max <SCORE>` | Maximum tone score (-10 to 10) | - |
+| `--enrich` | Enrich results with GKG metadata | `false` |
+| `--fetch-text` | Fetch full article text (slow) | `false` |
+| `--fetch-concurrency <N>` | Concurrent fetch limit | `5` |
 
 ### Sort Options
 
@@ -60,6 +63,23 @@ gdelt doc search <QUERY> [OPTIONS]
 | `tone-desc` | Most positive first |
 | `tone-asc` | Most negative first |
 | `hybrid-rel` | Relevance (default) |
+
+### Enrichment Options
+
+When using `--enrich`, results include additional GKG metadata:
+
+| Field | Description |
+|-------|-------------|
+| `gkg.themes` | Article themes (ECONOMY, POLITICS, etc.) |
+| `gkg.persons` | Mentioned people |
+| `gkg.organizations` | Mentioned organizations |
+| `gkg.locations` | Mentioned locations |
+| `gkg.tone` | Detailed tone scores (average, positive, negative) |
+
+!!! note
+    GKG enrichment requires local data. Run `gdelt data sync` first to populate the local database.
+
+The `--fetch-text` option fetches full article HTML and extracts text content. This is slow (requires HTTP request per article) and should be used sparingly.
 
 ### Examples
 
@@ -75,6 +95,15 @@ gdelt doc search "technology" --tone-min 0 --sort tone-desc
 
 # Search specific date range
 gdelt doc search "elections" --start 20240101 --end 20240131
+
+# Enriched search with GKG metadata
+gdelt doc search "Malaysia trade" --max-records 10 --enrich
+
+# With full article text
+gdelt doc search "topic" --max-records 5 --enrich --fetch-text
+
+# Control fetch concurrency
+gdelt doc search "topic" --enrich --fetch-text --fetch-concurrency 3
 ```
 
 ---
@@ -190,4 +219,5 @@ gdelt doc themes --filter ECON
 ## See Also
 
 - [Searching News Guide](../../guides/searching-news.md)
+- [enrich command](enrich.md) - Standalone URL enrichment
 - [Output Formats](../output-formats.md)

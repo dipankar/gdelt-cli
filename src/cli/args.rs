@@ -283,7 +283,7 @@ pub struct DocSearchArgs {
     pub lang: Option<String>,
 
     /// Filter by source country (FIPS code)
-    #[arg(short, long)]
+    #[arg(long)]
     pub country: Option<String>,
 
     /// Filter by domain
@@ -408,7 +408,7 @@ pub struct GeoSearchArgs {
     pub location: Option<String>,
 
     /// Filter by country code
-    #[arg(short, long)]
+    #[arg(long)]
     pub country: Option<String>,
 
     /// Maximum points to return

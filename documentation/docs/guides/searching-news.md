@@ -341,6 +341,82 @@ https://example.com/article,Article Title,example.com,US,en,2024-01-15T10:30:00Z
 
 ---
 
+## Enriching Results
+
+### GKG Metadata Enrichment
+
+The DOC API returns basic article metadata (URL, title, date, source). Use the `--enrich` flag to add rich GKG (Global Knowledge Graph) data:
+
+```bash
+gdelt doc search "Malaysia trade" --max-records 10 --enrich
+```
+
+This adds themes, persons, organizations, locations, and detailed tone scores to each article.
+
+!!! note
+    GKG enrichment requires local data. Run `gdelt data sync` first.
+
+### Enriched Output
+
+```json
+{
+  "articles": [
+    {
+      "url": "https://example.com/article",
+      "title": "Trade Deal Announced",
+      "source": "example.com",
+      "date": "2026-03-19",
+      "gkg": {
+        "themes": ["TRADE", "ECON_TRADE"],
+        "persons": ["John Smith"],
+        "organizations": ["Trade Ministry"],
+        "locations": ["Malaysia"],
+        "tone": {
+          "average": 2.1,
+          "positive": 3.5,
+          "negative": 1.4
+        }
+      }
+    }
+  ],
+  "enrichment_stats": {
+    "total": 10,
+    "gkg_found": 8,
+    "gkg_local": 8
+  }
+}
+```
+
+### Full Text Fetching
+
+For analysis requiring actual article content:
+
+```bash
+gdelt doc search "topic" --max-records 5 --enrich --fetch-text
+```
+
+This fetches each article's HTML and extracts the text content.
+
+!!! warning
+    Full text fetching is slow (one HTTP request per article). Use sparingly and consider caching. Results are cached automatically.
+
+### Batch Enrichment
+
+For URLs from external sources, use the standalone `enrich` command:
+
+```bash
+# Single URL
+gdelt enrich "https://example.com/article"
+
+# From a file
+cat urls.txt | gdelt enrich --stdin
+
+# With full text
+gdelt enrich "https://example.com/article" --fetch-text
+```
+
+---
+
 ## Best Practices
 
 1. **Start broad, then filter** — Begin with a wide search, then add filters to narrow results
@@ -357,6 +433,7 @@ https://example.com/article,Article Title,example.com,US,en,2024-01-15T10:30:00Z
 
 ## Next Steps
 
+- [enrich command](../reference/commands/enrich.md) — Standalone URL enrichment
 - [Geographic Data](geographic-data.md) — Map-based queries
 - [TV Coverage](tv-coverage.md) — Television news search
 - [Analytics](analytics.md) — Trend and sentiment analysis

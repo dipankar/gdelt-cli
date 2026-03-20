@@ -1,0 +1,222 @@
+# GitHub Actions workflow for cross-platform releases
+#
+# Triggers on:
+#   - Push of version tags (v*)
+#   - Manual workflow dispatch
+#
+# Builds for:
+#   - Linux x86_64, aarch64
+#   - macOS x86_64, aarch64 (Apple Silicon)
+#   - Windows x86_64
+#
+# Creates draft release with all binaries
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v0.2.0)'
+        required: true
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # Build binaries for each platform
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux x86_64
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            ext: ""
+            archive: tar.gz
+
+          # Linux aarch64
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            platform: linux-aarch64
+            ext: ""
+            archive: tar.gz
+            cross: true
+
+          # macOS x86_64 (Intel)
+          - os: macos-13
+            target: x86_64-apple-darwin
+            platform: darwin-x86_64
+            ext: ""
+            archive: tar.gz
+
+          # macOS aarch64 (Apple Silicon)
+          - os: macos-14
+            target: aarch64-apple-darwin
+            platform: darwin-aarch64
+            ext: ""
+            archive: tar.gz
+
+          # Windows x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            ext: ".exe"
+            archive: zip
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install cross (Linux ARM)
+        if: matrix.cross
+        run: cargo install cross --git https://github.com/cross-rs/cross
+
+      - name: Build (native)
+        if: ${{ !matrix.cross }}
+        run: cargo build --release --target ${{ matrix.target }} --features full
+
+      - name: Build (cross)
+        if: matrix.cross
+        run: cross build --release --target ${{ matrix.target }} --features full
+
+      - name: Get version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create archive (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          ARCHIVE_NAME="gdelt-${VERSION}-${{ matrix.platform }}"
+          mkdir -p "dist/${ARCHIVE_NAME}"
+          cp "target/${{ matrix.target }}/release/gdelt${{ matrix.ext }}" "dist/${ARCHIVE_NAME}/"
+          cp README.md LICENSE dist/${ARCHIVE_NAME}/ 2>/dev/null || true
+          cd dist
+          tar -czf "${ARCHIVE_NAME}.tar.gz" "${ARCHIVE_NAME}"
+          echo "archive=${ARCHIVE_NAME}.tar.gz" >> $GITHUB_OUTPUT
+
+      - name: Create archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $VERSION = "${{ steps.version.outputs.version }}"
+          $ARCHIVE_NAME = "gdelt-${VERSION}-${{ matrix.platform }}"
+          New-Item -ItemType Directory -Force -Path "dist\${ARCHIVE_NAME}"
+          Copy-Item "target\${{ matrix.target }}\release\gdelt${{ matrix.ext }}" "dist\${ARCHIVE_NAME}\"
+          Copy-Item README.md, LICENSE "dist\${ARCHIVE_NAME}\" -ErrorAction SilentlyContinue
+          Compress-Archive -Path "dist\${ARCHIVE_NAME}" -DestinationPath "dist\${ARCHIVE_NAME}.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdelt-${{ matrix.platform }}
+          path: dist/gdelt-*
+          retention-days: 1
+
+  # Create GitHub release with all artifacts
+  release:
+    name: Create Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Get version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: List artifacts
+        run: ls -la artifacts/
+
+      - name: Create checksums
+        working-directory: artifacts
+        run: |
+          sha256sum gdelt-* > checksums-${{ steps.version.outputs.version }}.sha256
+          cat checksums-${{ steps.version.outputs.version }}.sha256
+
+      - name: Generate release notes
+        id: notes
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          cat > release_notes.md << 'EOF'
+          ## GDELT CLI ${{ steps.version.outputs.version }}
+
+          ### Installation
+
+          **Quick install (Linux/macOS):**
+          ```bash
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh | bash
+          ```
+
+          **Manual download:**
+          Download the appropriate archive for your platform below.
+
+          ### Platforms
+
+          | Platform | Architecture | Archive |
+          |----------|--------------|---------|
+          | Linux | x86_64 | `gdelt-${{ steps.version.outputs.version }}-linux-x86_64.tar.gz` |
+          | Linux | aarch64 (ARM64) | `gdelt-${{ steps.version.outputs.version }}-linux-aarch64.tar.gz` |
+          | macOS | x86_64 (Intel) | `gdelt-${{ steps.version.outputs.version }}-darwin-x86_64.tar.gz` |
+          | macOS | aarch64 (Apple Silicon) | `gdelt-${{ steps.version.outputs.version }}-darwin-aarch64.tar.gz` |
+          | Windows | x86_64 | `gdelt-${{ steps.version.outputs.version }}-windows-x86_64.zip` |
+
+          ### Verification
+
+          Verify downloads with checksums:
+          ```bash
+          sha256sum -c checksums-${{ steps.version.outputs.version }}.sha256
+          ```
+
+          ### What's New
+
+          See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details.
+          EOF
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: GDELT CLI ${{ steps.version.outputs.version }}
+          body_path: release_notes.md
+          draft: true
+          files: |
+            artifacts/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

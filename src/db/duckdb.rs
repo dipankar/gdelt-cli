@@ -381,10 +381,14 @@ impl AnalyticsDb {
 
     /// Find GKG record by document URL
     pub fn find_gkg_by_url(&self, url: &str) -> Result<Option<GkgRecord>> {
+        // Use list_to_string to convert arrays to comma-separated strings
         let mut stmt = self.conn.prepare(
             r#"
             SELECT gkg_record_id, date, source_common_name, document_identifier,
-                   themes, persons, organizations, locations,
+                   array_to_string(themes, '|') as themes_str,
+                   array_to_string(persons, '|') as persons_str,
+                   array_to_string(organizations, '|') as orgs_str,
+                   array_to_string(locations, '|') as locs_str,
                    tone, positive_score, negative_score, polarity, word_count
             FROM gkg
             WHERE document_identifier = ?
@@ -395,15 +399,21 @@ impl AnalyticsDb {
         let mut rows = stmt.query([url])?;
 
         if let Some(row) = rows.next()? {
+            // Parse pipe-separated strings back to vectors
+            let themes_str: Option<String> = row.get(4)?;
+            let persons_str: Option<String> = row.get(5)?;
+            let orgs_str: Option<String> = row.get(6)?;
+            let locs_str: Option<String> = row.get(7)?;
+
             Ok(Some(GkgRecord {
                 gkg_record_id: row.get(0)?,
                 date: row.get(1)?,
                 source_common_name: row.get(2)?,
                 document_identifier: row.get(3)?,
-                themes: row.get::<_, Option<Vec<String>>>(4)?.unwrap_or_default(),
-                persons: row.get::<_, Option<Vec<String>>>(5)?.unwrap_or_default(),
-                organizations: row.get::<_, Option<Vec<String>>>(6)?.unwrap_or_default(),
-                locations: row.get::<_, Option<Vec<String>>>(7)?.unwrap_or_default(),
+                themes: parse_pipe_list(&themes_str),
+                persons: parse_pipe_list(&persons_str),
+                organizations: parse_pipe_list(&orgs_str),
+                locations: parse_pipe_list(&locs_str),
                 tone: row.get(8)?,
                 positive_score: row.get(9)?,
                 negative_score: row.get(10)?,
@@ -550,6 +560,18 @@ fn row_to_json_value(row: &Row, idx: usize) -> Result<serde_json::Value> {
 fn parse_date_to_int(date_str: &str) -> i32 {
     // Convert YYYY-MM-DD to YYYYMMDD
     date_str.replace('-', "").parse().unwrap_or(0)
+}
+
+fn parse_pipe_list(s: &Option<String>) -> Vec<String> {
+    match s {
+        Some(text) if !text.is_empty() => {
+            text.split('|')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Database statistics
