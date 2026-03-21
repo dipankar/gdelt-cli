@@ -4,3 +4,4 @@ memista.*
 .vscode
 *.env
 documentation/site/
+dist/
