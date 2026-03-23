@@ -4,8 +4,8 @@
 
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/dipankar/gdelt-cli/ci.yml?branch=main)](https://github.com/dipankar/gdelt-cli/actions)
-[![Release](https://img.shields.io/github/v/release/dipankar/gdelt-cli)](https://github.com/dipankar/gdelt-cli/releases)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/neul-labs/gdelt-cli/ci.yml?branch=main)](https://github.com/neul-labs/gdelt-cli/actions)
+[![Release](https://img.shields.io/github/v/release/neul-labs/gdelt-cli)](https://github.com/neul-labs/gdelt-cli/releases)
 
 ---
 
@@ -31,13 +31,13 @@ Traditional GDELT access requires complex API calls and manual data wrangling. *
 
 ```bash
 # One-line install (downloads binary or builds from source)
-curl -fsSL https://raw.githubusercontent.com/dipankar/gdelt-cli/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/neul-labs/gdelt-cli/main/install.sh | bash
 
 # Or with Cargo
-cargo install --git https://github.com/dipankar/gdelt-cli
+cargo install --git https://github.com/neul-labs/gdelt-cli
 
 # Or build locally
-git clone https://github.com/dipankar/gdelt-cli
+git clone https://github.com/neul-labs/gdelt-cli
 cd gdelt-cli
 cargo build --release
 ```
@@ -346,7 +346,7 @@ sort = "hybrid-rel"
 
 ```bash
 # Clone repository
-git clone https://github.com/dipankar/gdelt-cli
+git clone https://github.com/neul-labs/gdelt-cli
 cd gdelt-cli
 
 # Build debug
@@ -444,4 +444,4 @@ MIT License — see [LICENSE](LICENSE) for details.
 - [GDELT Project](https://www.gdeltproject.org/)
 - [GDELT Documentation](https://blog.gdeltproject.org/gdelt-2-0-our-global-world-in-realtime/)
 - [CAMEO Event Codes](https://parusanalytics.com/eventdata/data.dir/cameo.html)
-- [Issues & Feature Requests](https://github.com/dipankar/gdelt-cli/issues)
+- [Issues & Feature Requests](https://github.com/neul-labs/gdelt-cli/issues)
