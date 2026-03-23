@@ -270,6 +270,33 @@ gdelt daemon install --launchd  # macOS
 
 ---
 
+## Briefing Generation
+
+Generate diplomatic intelligence briefings for any country using the `gdelt-briefing.sh` script. This leverages Claude Code with GDELT data to produce comprehensive country briefings.
+
+### Usage
+
+```bash
+# Basic usage - country name required
+./gdelt-briefing.sh <country> [capital]
+
+# Examples
+./gdelt-briefing.sh Indonesia Jakarta
+./gdelt-briefing.sh Ukraine Kyiv
+./gdelt-briefing.sh Brazil
+```
+
+### Output
+
+Briefings are saved to `briefings/<country>/` in the project directory.
+
+### Requirements
+
+- Claude Code CLI (`claude`) must be installed and configured
+- The `/briefing` skill must be available
+
+---
+
 ## Configuration
 
 Configuration file: `~/.config/gdelt/config.toml`
