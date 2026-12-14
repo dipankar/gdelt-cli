@@ -52,51 +52,7 @@ impl DocApi {
     }
 
     fn build_search_url(&self, params: &DocSearchParams) -> String {
-        let mut query_params = vec![
-            ("query", params.query.as_str()),
-            ("mode", "ArtList"),
-            ("format", "json"),
-        ];
-
-        if let Some(ref timespan) = params.timespan {
-            query_params.push(("timespan", timespan));
-        }
-        if let Some(ref start) = params.start_datetime {
-            query_params.push(("startdatetime", start));
-        }
-        if let Some(ref end) = params.end_datetime {
-            query_params.push(("enddatetime", end));
-        }
-        if let Some(max) = params.max_records {
-            // We'll handle this specially
-            let max_str = max.to_string();
-            query_params.push(("maxrecords", Box::leak(max_str.into_boxed_str())));
-        }
-        if let Some(ref sort) = params.sort {
-            query_params.push(("sort", sort));
-        }
-        if let Some(ref lang) = params.source_lang {
-            query_params.push(("sourcelang", lang));
-        }
-        if let Some(ref country) = params.source_country {
-            query_params.push(("sourcecountry", country));
-        }
-        if let Some(ref domain) = params.domain {
-            query_params.push(("domain", domain));
-        }
-        if let Some(ref theme) = params.theme {
-            query_params.push(("theme", theme));
-        }
-        if let Some(tone_min) = params.tone_min {
-            let tone_str = tone_min.to_string();
-            query_params.push(("tonemin", Box::leak(tone_str.into_boxed_str())));
-        }
-        if let Some(tone_max) = params.tone_max {
-            let tone_str = tone_max.to_string();
-            query_params.push(("tonemax", Box::leak(tone_str.into_boxed_str())));
-        }
-
-        GdeltClient::build_url(endpoints::DOC_API, &query_params)
+        build_search_url(params)
     }
 
     fn build_timeline_url(&self, params: &DocTimelineParams) -> String {
@@ -118,9 +74,10 @@ impl DocApi {
         if let Some(ref timespan) = params.timespan {
             query_params.push(("timespan", timespan));
         }
-        if let Some(smooth) = params.smooth {
-            let smooth_str = smooth.to_string();
-            query_params.push(("smooth", Box::leak(smooth_str.into_boxed_str())));
+        let smooth_str = params.smooth.map(|s| s.to_string());
+        if let Some(ref smooth) = smooth_str {
+            // The DOC 2.0 API parameter is TIMELINESMOOTH (moving average, 1-30).
+            query_params.push(("timelinesmooth", smooth));
         }
 
         GdeltClient::build_url(endpoints::DOC_API, &query_params)
@@ -150,6 +107,78 @@ impl DocApi {
 
         GdeltClient::build_url(endpoints::DOC_API, &query_params)
     }
+}
+
+/// Quote an operator value if it contains whitespace (e.g. `sourcecountry:"united states"`).
+fn operator_value(v: &str) -> String {
+    let v = v.trim();
+    if v.contains(char::is_whitespace) && !v.starts_with('"') {
+        format!("\"{}\"", v)
+    } else {
+        v.to_string()
+    }
+}
+
+/// Build the full DOC 2.0 `query` string.
+///
+/// Source language/country, domain, theme and tone are DOC 2.0 *query
+/// operators* (`sourcelang:`, `sourcecountry:`, `domain:`, `theme:`,
+/// `tone>`/`tone<`), not separate URL parameters, so they are appended to the
+/// user's query.
+pub fn build_search_query(params: &DocSearchParams) -> String {
+    let mut parts = vec![params.query.trim().to_string()];
+    if let Some(ref lang) = params.source_lang {
+        parts.push(format!("sourcelang:{}", operator_value(lang)));
+    }
+    if let Some(ref country) = params.source_country {
+        parts.push(format!("sourcecountry:{}", operator_value(country)));
+    }
+    if let Some(ref domain) = params.domain {
+        parts.push(format!("domain:{}", operator_value(domain)));
+    }
+    if let Some(ref theme) = params.theme {
+        parts.push(format!("theme:{}", operator_value(theme)));
+    }
+    if let Some(tone_min) = params.tone_min {
+        parts.push(format!("tone>{}", tone_min));
+    }
+    if let Some(tone_max) = params.tone_max {
+        parts.push(format!("tone<{}", tone_max));
+    }
+    parts.retain(|p| !p.is_empty());
+    parts.join(" ")
+}
+
+/// Build the DOC 2.0 ArtList URL for a search.
+pub fn build_search_url(params: &DocSearchParams) -> String {
+    let query = build_search_query(params);
+    let max_str = params.max_records.map(|m| m.clamp(1, 250).to_string());
+
+    let mut query_params: Vec<(&str, &str)> = vec![
+        ("query", query.as_str()),
+        ("mode", "ArtList"),
+        ("format", "json"),
+    ];
+
+    // An explicit start/end range takes precedence over the relative timespan.
+    let has_range = params.start_datetime.is_some() || params.end_datetime.is_some();
+    if let (Some(ref timespan), false) = (&params.timespan, has_range) {
+        query_params.push(("timespan", timespan));
+    }
+    if let Some(ref start) = params.start_datetime {
+        query_params.push(("startdatetime", start));
+    }
+    if let Some(ref end) = params.end_datetime {
+        query_params.push(("enddatetime", end));
+    }
+    if let Some(ref max) = max_str {
+        query_params.push(("maxrecords", max));
+    }
+    if let Some(ref sort) = params.sort {
+        query_params.push(("sort", sort));
+    }
+
+    GdeltClient::build_url(endpoints::DOC_API, &query_params)
 }
 
 /// Parameters for DOC search
@@ -228,10 +257,51 @@ pub struct Article {
 }
 
 /// Response from timeline queries
+///
+/// GDELT returns `{"timeline": [{"series": "...", "data": [{"date", "value"}]}]}`;
+/// this is flattened to one entry per data point, tagged with its series.
+/// A flat list of `{date, value, series}` entries is accepted too.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DocTimelineResponse {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_timeline")]
     pub timeline: Vec<TimelineEntry>,
+}
+
+fn deserialize_timeline<'de, D>(deserializer: D) -> std::result::Result<Vec<TimelineEntry>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    struct Point {
+        date: String,
+        #[serde(default)]
+        value: f64,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Item {
+        Series {
+            #[serde(default)]
+            series: Option<String>,
+            data: Vec<Point>,
+        },
+        Flat(TimelineEntry),
+    }
+
+    let items: Option<Vec<Item>> = Option::deserialize(deserializer)?;
+    let mut out = Vec::new();
+    for item in items.unwrap_or_default() {
+        match item {
+            Item::Series { series, data } => out.extend(data.into_iter().map(|p| TimelineEntry {
+                date: p.date,
+                value: p.value,
+                series: series.clone(),
+            })),
+            Item::Flat(entry) => out.push(entry),
+        }
+    }
+    Ok(out)
 }
 
 /// A single timeline entry
