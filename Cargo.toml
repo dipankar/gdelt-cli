@@ -1,6 +1,6 @@
 [package]
 name = "gdelt"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.75"
 description = "CLI for GDELT Project - optimized for agentic usage with local data caching"
@@ -110,3 +110,4 @@ path = "src/lib.rs"
 
 [dev-dependencies]
 tempfile = "3"
+wiremock = "0.6"

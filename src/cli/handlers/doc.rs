@@ -6,11 +6,10 @@ use crate::cli::args::{DocCommand, GlobalArgs, SortOrder, TimelineMode};
 use crate::cli::output::OutputWriter;
 use crate::enrich::{ArticleInput, EnrichmentService};
 use crate::error::{ExitStatus, Result};
-use std::time::Duration;
 
 /// Handle DOC commands
 pub async fn handle_doc(cmd: DocCommand, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let api = DocApi::new(client.clone());
 
     match cmd {

@@ -141,6 +141,28 @@ impl GlobalArgs {
         }
     }
 
+    /// HTTP client settings derived from `--timeout`, `--retries`,
+    /// `--wait-on-rate-limit` and `--max-rate-limit-wait`.
+    pub fn client_config(&self) -> crate::api::client::ClientConfig {
+        crate::api::client::ClientConfig {
+            timeout: std::time::Duration::from_secs(self.timeout.max(1)),
+            retries: self.retries,
+            wait_on_rate_limit: self.wait_on_rate_limit,
+            max_rate_limit_wait: self.max_rate_limit_wait,
+            ..Default::default()
+        }
+    }
+
+    /// Whether errors should be printed as a JSON envelope on stderr:
+    /// for `--output json|jsonl`, or `auto` when stdout is not a terminal.
+    pub fn json_errors(&self) -> bool {
+        match self.effective_output_format() {
+            OutputFormat::Json | OutputFormat::Jsonl => true,
+            OutputFormat::Auto => !atty::is(atty::Stream::Stdout),
+            _ => false,
+        }
+    }
+
     /// Check if output should be pretty-printed
     pub fn should_pretty_print(&self) -> bool {
         if self.compact {
@@ -152,6 +174,40 @@ impl GlobalArgs {
         // Default to pretty for TTY
         atty::is(atty::Stream::Stdout)
     }
+}
+
+/// Best-effort JSON-mode detection from raw argv, for errors raised before
+/// clap has finished parsing (usage errors).
+pub fn raw_args_want_json() -> bool {
+    args_want_json(std::env::args().skip(1), atty::is(atty::Stream::Stdout))
+}
+
+/// See [`raw_args_want_json`]; split out for testing.
+pub fn args_want_json<I: IntoIterator<Item = String>>(args: I, stdout_is_tty: bool) -> bool {
+    let args: Vec<String> = args.into_iter().collect();
+    let mut explicit: Option<bool> = None;
+    let mut i = 0;
+    while i < args.len() {
+        let a = args[i].as_str();
+        let value = match a {
+            "--json" | "--jsonl" => Some("json"),
+            "--csv" | "--table" | "--markdown" => Some("table"),
+            "-o" | "--output" => args.get(i + 1).map(|s| s.as_str()),
+            _ => a
+                .strip_prefix("--output=")
+                .or_else(|| a.strip_prefix("-o="))
+                .or_else(|| a.strip_prefix("-o").filter(|v| !v.is_empty())),
+        };
+        if let Some(v) = value {
+            explicit = Some(match v {
+                "json" | "jsonl" => true,
+                "auto" => !stdout_is_tty,
+                _ => false,
+            });
+        }
+        i += 1;
+    }
+    explicit.unwrap_or(!stdout_is_tty)
 }
 
 /// Output format options
@@ -1427,4 +1483,49 @@ pub enum Shell {
     Zsh,
     Fish,
     PowerShell,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::Parser;
+
+    fn args(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn json_mode_detection_from_raw_args() {
+        assert!(args_want_json(args(&["doc", "search", "--json"]), true));
+        assert!(args_want_json(args(&["-o", "json", "doc"]), true));
+        assert!(args_want_json(args(&["--output=jsonl"]), true));
+        assert!(args_want_json(args(&["-ojson"]), true));
+        assert!(!args_want_json(args(&["--table"]), false));
+        assert!(!args_want_json(args(&["-o", "csv"]), false));
+        // auto: JSON when stdout is not a terminal
+        assert!(args_want_json(args(&["doc"]), false));
+        assert!(!args_want_json(args(&["doc"]), true));
+    }
+
+    #[test]
+    fn global_flags_reach_client_config() {
+        let cli = Cli::try_parse_from([
+            "gdelt", "doc", "search", "x", "--timeout", "7", "--retries", "5",
+            "--wait-on-rate-limit", "--max-rate-limit-wait", "30",
+        ])
+        .unwrap();
+        let cfg = cli.global.client_config();
+        assert_eq!(cfg.timeout, std::time::Duration::from_secs(7));
+        assert_eq!(cfg.retries, 5);
+        assert!(cfg.wait_on_rate_limit);
+        assert_eq!(cfg.max_rate_limit_wait, 30);
+    }
+
+    #[test]
+    fn explicit_json_output_means_json_errors() {
+        let cli = Cli::try_parse_from(["gdelt", "--json", "doc", "themes"]).unwrap();
+        assert!(cli.global.json_errors());
+        let cli = Cli::try_parse_from(["gdelt", "--table", "doc", "themes"]).unwrap();
+        assert!(!cli.global.json_errors());
+    }
 }

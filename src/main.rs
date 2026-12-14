@@ -25,21 +25,72 @@ use error::{ExitStatus, Result};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) => return report_usage_error(e),
+    };
 
     // Initialize logging based on verbosity
     init_logging(&cli);
+
+    let json_errors = cli.global.json_errors();
 
     // Run the command and handle errors
     match run(cli).await {
         Ok(status) => status.into(),
         Err(e) => {
             let status = e.exit_status();
-            eprintln!("error: {e}");
-            if let Some(source) = std::error::Error::source(&e) {
-                eprintln!("caused by: {source}");
+            if json_errors {
+                eprintln!("{}", e.to_json());
+            } else {
+                eprintln!("error: {e}");
+                if let Some(source) = std::error::Error::source(&e) {
+                    eprintln!("caused by: {source}");
+                }
+                eprintln!("hint: {}", e.hint());
             }
             status.into()
+        }
+    }
+}
+
+/// Print a clap parse error. `--help`/`--version` go to stdout with exit 0;
+/// real usage errors exit 2, as a JSON envelope on stderr in JSON mode.
+fn report_usage_error(e: clap::Error) -> ExitCode {
+    use clap::error::ErrorKind;
+    match e.kind() {
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
+            let _ = e.print();
+            ExitCode::SUCCESS
+        }
+        ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand if !cli::args::raw_args_want_json() => {
+            let _ = e.print();
+            ExitStatus::UsageError.into()
+        }
+        _ => {
+            if cli::args::raw_args_want_json() {
+                let message = e
+                    .render()
+                    .to_string()
+                    .lines()
+                    .find(|l| !l.trim().is_empty())
+                    .unwrap_or("invalid arguments")
+                    .trim_start_matches("error: ")
+                    .to_string();
+                let envelope = serde_json::json!({
+                    "error": {
+                        "code": ExitStatus::UsageError.name(),
+                        "exit_code": ExitStatus::UsageError.code(),
+                        "message": message,
+                        "hint": "Run with --help (or --help-json) to see valid arguments",
+                        "retryable": false,
+                    }
+                });
+                eprintln!("{envelope}");
+            } else {
+                let _ = e.print();
+            }
+            ExitStatus::UsageError.into()
         }
     }
 }
@@ -63,11 +114,19 @@ fn init_logging(cli: &Cli) {
 
     let subscriber = tracing_subscriber::registry().with(filter);
 
-    if cli.global.output == OutputFormat::Json {
-        subscriber.with(fmt::layer().json()).init();
+    // Logs always go to stderr so stdout carries only the command result.
+    if cli.global.effective_output_format() == OutputFormat::Json {
+        subscriber
+            .with(fmt::layer().json().with_writer(std::io::stderr))
+            .init();
     } else {
         subscriber
-            .with(fmt::layer().with_target(false).without_time())
+            .with(
+                fmt::layer()
+                    .with_target(false)
+                    .without_time()
+                    .with_writer(std::io::stderr),
+            )
             .init();
     }
 }

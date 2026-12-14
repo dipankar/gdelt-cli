@@ -8,7 +8,6 @@ use crate::cli::output::OutputWriter;
 use crate::enrich::{ArticleInput, EnrichmentService};
 use crate::error::{ExitStatus, Result};
 use std::io::{self, BufRead};
-use std::time::Duration;
 
 /// Handle enrich command
 pub async fn handle_enrich(args: EnrichArgs, global: &GlobalArgs) -> Result<ExitStatus> {
@@ -43,7 +42,7 @@ pub async fn handle_enrich(args: EnrichArgs, global: &GlobalArgs) -> Result<Exit
 
     // Create enrichment service
     let service = if args.fetch_text {
-        let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+        let client = GdeltClient::with_config(global.client_config())?;
         EnrichmentService::with_fetcher(client)?
     } else {
         EnrichmentService::new()?

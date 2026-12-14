@@ -8,11 +8,10 @@ use crate::api::tv::{
 use crate::cli::args::{TvCommand, TvAiCommand, GlobalArgs};
 use crate::cli::output::OutputWriter;
 use crate::error::{ExitStatus, Result};
-use std::time::Duration;
 
 /// Handle TV commands
 pub async fn handle_tv(cmd: TvCommand, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let api = TvApi::new(client);
 
     match cmd {
@@ -74,7 +73,7 @@ pub async fn handle_tv(cmd: TvCommand, global: &GlobalArgs) -> Result<ExitStatus
 
 /// Handle TV AI commands
 pub async fn handle_tvai(cmd: TvAiCommand, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let api = TvAiApi::new(client);
 
     match cmd {

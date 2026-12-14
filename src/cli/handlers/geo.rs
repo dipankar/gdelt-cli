@@ -5,11 +5,10 @@ use crate::api::geo::{GeoApi, GeoSearchParams, GeoPointsParams, GeoHeatmapParams
 use crate::cli::args::{GeoCommand, GlobalArgs, AggregationLevel};
 use crate::cli::output::OutputWriter;
 use crate::error::{ExitStatus, Result};
-use std::time::Duration;
 
 /// Handle GEO commands
 pub async fn handle_geo(cmd: GeoCommand, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let api = GeoApi::new(client);
 
     match cmd {

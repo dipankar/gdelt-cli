@@ -1,0 +1,1 @@
+{"query_details": {"title": "climate", "date_resolution": "day"}, "timeline": [{"series": "Volume Intensity", "data": [{"date": "20241201T000000Z", "value": 0.4123}, {"date": "20241202T000000Z", "value": 0.3871}, {"date": "20241203T000000Z", "value": 0.5012}]}]}
