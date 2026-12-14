@@ -12,6 +12,7 @@ use std::time::Duration;
 /// Root configuration structure
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct Config {
     /// General settings
     pub general: GeneralConfig,
@@ -31,19 +32,6 @@ pub struct Config {
     /// Named profiles for different use cases
     #[serde(default)]
     pub profiles: HashMap<String, ProfileConfig>,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            general: GeneralConfig::default(),
-            network: NetworkConfig::default(),
-            cache: CacheConfig::default(),
-            database: DatabaseConfig::default(),
-            defaults: DefaultsConfig::default(),
-            profiles: HashMap::new(),
-        }
-    }
 }
 
 /// General settings
@@ -207,6 +195,7 @@ impl Default for DatabaseConfig {
 /// Default parameter settings
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
+#[derive(Default)]
 pub struct DefaultsConfig {
     /// Default settings for DOC API
     pub doc: DocDefaults,
@@ -219,17 +208,6 @@ pub struct DefaultsConfig {
 
     /// Default settings for analytics
     pub analytics: AnalyticsDefaults,
-}
-
-impl Default for DefaultsConfig {
-    fn default() -> Self {
-        Self {
-            doc: DocDefaults::default(),
-            geo: GeoDefaults::default(),
-            tv: TvDefaults::default(),
-            analytics: AnalyticsDefaults::default(),
-        }
-    }
 }
 
 /// Default settings for DOC API

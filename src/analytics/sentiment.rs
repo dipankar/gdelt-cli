@@ -143,7 +143,7 @@ fn analyze_sentiment_over_time(
 
     for row in &query_result.rows {
         let dimension = row
-            .get(0)
+            .first()
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
@@ -214,7 +214,7 @@ fn analyze_sentiment_by_region(
 
     for row in &query_result.rows {
         let dimension = row
-            .get(0)
+            .first()
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
@@ -276,7 +276,7 @@ fn analyze_sentiment_by_source(
 
     for row in &query_result.rows {
         let dimension = row
-            .get(0)
+            .first()
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
@@ -352,7 +352,7 @@ fn analyze_sentiment_by_entity(
 
     for row in &query_result.rows {
         let dimension = row
-            .get(0)
+            .first()
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();

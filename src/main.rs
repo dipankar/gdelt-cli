@@ -7,18 +7,9 @@ use clap::Parser;
 use std::process::ExitCode;
 use tracing_subscriber::{fmt, prelude::*, EnvFilter};
 
-mod analytics;
-mod api;
-mod cli;
-mod config;
-mod daemon;
-mod data;
-mod db;
-mod enrich;
-mod error;
-mod mcp;
-mod models;
-mod skill;
+// Use the library crate rather than re-declaring its modules, so the code
+// is compiled once and library items are not flagged as dead in the binary.
+use gdelt::{cli, error};
 
 use cli::args::{Cli, Command, OutputFormat};
 use error::{ExitStatus, Result};

@@ -16,10 +16,10 @@ pub async fn handle_enrich(args: EnrichArgs, global: &GlobalArgs) -> Result<Exit
     // Collect URLs from arguments or stdin
     let urls: Vec<String> = if args.stdin {
         let stdin = io::stdin();
-        stdin
-            .lock()
-            .lines()
-            .filter_map(|line| line.ok())
+        // Propagate read errors instead of spinning forever on a broken stdin.
+        let lines = stdin.lock().lines().collect::<std::io::Result<Vec<_>>>()?;
+        lines
+            .into_iter()
             .map(|line| line.trim().to_string())
             .filter(|line| !line.is_empty() && line.starts_with("http"))
             .collect()

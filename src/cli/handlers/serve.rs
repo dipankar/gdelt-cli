@@ -1,6 +1,6 @@
 //! Serve command handler for MCP server.
 
-use crate::cli::args::{GlobalArgs, ServeArgs, Transport as ArgTransport};
+use crate::cli::args::{GlobalArgs, ServeArgs};
 use crate::error::{ExitStatus, Result};
 
 /// Handle the serve command

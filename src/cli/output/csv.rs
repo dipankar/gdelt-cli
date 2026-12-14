@@ -1,6 +1,5 @@
 //! CSV output formatting
 
-#![allow(dead_code)]
 #![allow(unused_imports)]
 
 use crate::cli::output::Tabular;
@@ -33,11 +32,11 @@ impl CsvOutput {
         let mut wtr = csv::Writer::from_writer(io::stdout());
 
         // Write header
-        wtr.write_record(&T::headers())?;
+        wtr.write_record(T::headers())?;
 
         // Write rows
         for value in values {
-            wtr.write_record(&value.row())?;
+            wtr.write_record(value.row())?;
         }
 
         wtr.flush()?;

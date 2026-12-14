@@ -103,7 +103,7 @@ pub async fn handle_db(cmd: DbCommand, global: &GlobalArgs) -> Result<ExitStatus
                 .and_then(|e| e.to_str())
                 .unwrap_or("");
 
-            let format = args.format.unwrap_or_else(|| match ext {
+            let format = args.format.unwrap_or(match ext {
                 "parquet" => CliExportFormat::Parquet,
                 "csv" => CliExportFormat::Csv,
                 "json" | "jsonl" => CliExportFormat::Json,

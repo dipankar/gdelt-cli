@@ -159,7 +159,7 @@ fn analyze_topic_trends(
 
     for row in &query_result.rows {
         let time = row
-            .get(0)
+            .first()
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();

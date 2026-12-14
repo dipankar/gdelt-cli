@@ -311,7 +311,7 @@ async fn handle_codes(cmd: CodesCommand, global: &GlobalArgs) -> Result<ExitStat
             if let Some(code) = cameo::lookup_code(&args.code) {
                 let quad_desc = code
                     .quad_class
-                    .and_then(|q| cameo::quad_class_description(q))
+                    .and_then(cameo::quad_class_description)
                     .map(|s| s.to_string());
 
                 output.write_value(&json!({

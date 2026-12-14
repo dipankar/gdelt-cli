@@ -99,7 +99,7 @@ pub fn extract_entities(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec
     }
 
     // Sort by count descending
-    results.sort_by(|a, b| b.count.cmp(&a.count));
+    results.sort_by_key(|r| std::cmp::Reverse(r.count));
 
     // Limit results
     results.truncate(config.limit as usize);
@@ -160,7 +160,7 @@ fn extract_actors(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<Entit
 
     let mut results = Vec::new();
     for row in &query_result.rows {
-        let code = row.get(0).and_then(|v| v.as_str()).unwrap_or("");
+        let code = row.first().and_then(|v| v.as_str()).unwrap_or("");
         let name = row.get(1).and_then(|v| v.as_str()).unwrap_or("");
         let display_name = if !name.is_empty() {
             format!("{} ({})", name, code)
@@ -216,7 +216,7 @@ fn extract_locations(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<En
 
     let mut results = Vec::new();
     for row in &query_result.rows {
-        let name = row.get(0).and_then(|v| v.as_str()).unwrap_or("");
+        let name = row.first().and_then(|v| v.as_str()).unwrap_or("");
         let country = row.get(1).and_then(|v| v.as_str()).unwrap_or("");
         let display_name = if !country.is_empty() {
             format!("{} [{}]", name, country)
@@ -271,7 +271,7 @@ fn extract_persons_from_gkg(
     for row in &query_result.rows {
         results.push(EntityResult {
             name: row
-                .get(0)
+                .first()
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string(),
@@ -319,7 +319,7 @@ fn extract_organizations_from_gkg(
     for row in &query_result.rows {
         results.push(EntityResult {
             name: row
-                .get(0)
+                .first()
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string(),
@@ -364,7 +364,7 @@ fn extract_themes_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<
     for row in &query_result.rows {
         results.push(EntityResult {
             name: row
-                .get(0)
+                .first()
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string(),

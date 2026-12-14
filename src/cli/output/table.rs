@@ -61,10 +61,10 @@ impl TableOutput {
             table.set_width(width);
         }
 
-        table.set_header(&T::headers());
+        table.set_header(T::headers());
 
         for value in values {
-            table.add_row(&value.row());
+            table.add_row(value.row());
         }
 
         println!("{table}");

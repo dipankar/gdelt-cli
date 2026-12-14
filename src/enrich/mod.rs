@@ -398,50 +398,49 @@ impl EnrichmentService {
             .count();
 
         // Enrich articles
-        let enriched: Vec<EnrichedArticle> = if fetch_text && self.article_fetcher.is_some() {
-            let fetcher = self.article_fetcher.as_ref().unwrap();
+        let enriched: Vec<EnrichedArticle> =
+            if let Some(fetcher) = self.article_fetcher.as_ref().filter(|_| fetch_text) {
+                stream::iter(articles.iter())
+                    .map(|article| async {
+                        let gkg = gkg_results.get(&article.url).cloned();
+                        let full_text = match fetcher.fetch(&article.url).await {
+                            Ok(content) => Some(content),
+                            Err(e) => {
+                                warn!("Failed to fetch {}: {}", article.url, e);
+                                None
+                            }
+                        };
 
-            stream::iter(articles.iter())
-                .map(|article| async {
-                    let gkg = gkg_results.get(&article.url).cloned();
-                    let full_text = match fetcher.fetch(&article.url).await {
-                        Ok(content) => Some(content),
-                        Err(e) => {
-                            warn!("Failed to fetch {}: {}", article.url, e);
-                            None
+                        EnrichedArticle {
+                            url: article.url.clone(),
+                            title: article.title.clone(),
+                            date: article.date.clone(),
+                            source: article.source.clone(),
+                            language: article.language.clone(),
+                            gkg,
+                            full_text,
                         }
-                    };
-
-                    EnrichedArticle {
-                        url: article.url.clone(),
-                        title: article.title.clone(),
-                        date: article.date.clone(),
-                        source: article.source.clone(),
-                        language: article.language.clone(),
-                        gkg,
-                        full_text,
-                    }
-                })
-                .buffer_unordered(concurrency)
-                .collect()
-                .await
-        } else {
-            articles
-                .into_iter()
-                .map(|article| {
-                    let gkg = gkg_results.get(&article.url).cloned();
-                    EnrichedArticle {
-                        url: article.url,
-                        title: article.title,
-                        date: article.date,
-                        source: article.source,
-                        language: article.language,
-                        gkg,
-                        full_text: None,
-                    }
-                })
-                .collect()
-        };
+                    })
+                    .buffer_unordered(concurrency)
+                    .collect()
+                    .await
+            } else {
+                articles
+                    .into_iter()
+                    .map(|article| {
+                        let gkg = gkg_results.get(&article.url).cloned();
+                        EnrichedArticle {
+                            url: article.url,
+                            title: article.title,
+                            date: article.date,
+                            source: article.source,
+                            language: article.language,
+                            gkg,
+                            full_text: None,
+                        }
+                    })
+                    .collect()
+            };
 
         stats.text_fetched = enriched.iter().filter(|a| a.full_text.is_some()).count();
 

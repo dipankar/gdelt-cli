@@ -235,43 +235,41 @@ impl<'a> OutputWriter<'a> {
 
         match value {
             serde_json::Value::Array(arr) => {
-                if let Some(first) = arr.first() {
-                    if let serde_json::Value::Object(obj) = first {
-                        // Write headers
-                        let headers: Vec<&str> = obj.keys().map(|k| k.as_str()).collect();
-                        wtr.write_record(&headers)?;
+                if let Some(serde_json::Value::Object(obj)) = arr.first() {
+                    // Write headers
+                    let headers: Vec<&str> = obj.keys().map(|k| k.as_str()).collect();
+                    wtr.write_record(&headers)?;
 
-                        // Write rows
-                        for item in arr {
-                            if let serde_json::Value::Object(row) = item {
-                                let values: Vec<String> = headers
-                                    .iter()
-                                    .map(|h| {
-                                        row.get(*h)
-                                            .map(|v| match v {
-                                                serde_json::Value::String(s) => s.clone(),
-                                                serde_json::Value::Null => String::new(),
-                                                other => other.to_string(),
-                                            })
-                                            .unwrap_or_default()
-                                    })
-                                    .collect();
-                                wtr.write_record(&values)?;
-                            }
+                    // Write rows
+                    for item in arr {
+                        if let serde_json::Value::Object(row) = item {
+                            let values: Vec<String> = headers
+                                .iter()
+                                .map(|h| {
+                                    row.get(*h)
+                                        .map(|v| match v {
+                                            serde_json::Value::String(s) => s.clone(),
+                                            serde_json::Value::Null => String::new(),
+                                            other => other.to_string(),
+                                        })
+                                        .unwrap_or_default()
+                                })
+                                .collect();
+                            wtr.write_record(&values)?;
                         }
                     }
                 }
             }
             serde_json::Value::Object(obj) => {
                 // Single object - write as key,value pairs
-                wtr.write_record(&["key", "value"])?;
+                wtr.write_record(["key", "value"])?;
                 for (k, v) in obj {
                     let value_str = match v {
                         serde_json::Value::String(s) => s.clone(),
                         serde_json::Value::Null => String::new(),
                         other => other.to_string(),
                     };
-                    wtr.write_record(&[k.as_str(), &value_str])?;
+                    wtr.write_record([k.as_str(), &value_str])?;
                 }
             }
             _ => {

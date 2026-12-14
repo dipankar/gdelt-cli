@@ -110,7 +110,7 @@ async fn handle_logs(args: DaemonLogsArgs, global: &GlobalArgs) -> Result<ExitSt
 }
 
 async fn handle_install(args: DaemonInstallArgs, global: &GlobalArgs) -> Result<ExitStatus> {
-    let service_type = args.service_type.unwrap_or_else(|| {
+    let service_type = args.service_type.unwrap_or({
         #[cfg(target_os = "macos")]
         {
             ServiceType::Launchd
@@ -241,33 +241,30 @@ async fn handle_run(global: &GlobalArgs) -> Result<ExitStatus> {
             .collect();
 
         for task_name in due_task_names {
-            match task_name.as_str() {
-                "sync" => {
-                    eprintln!("Running scheduled sync...");
-                    match run_sync().await {
-                        Ok(result) => {
-                            let mut state = DaemonState::load()?;
-                            state.record_sync_success(
-                                result.files_downloaded,
-                                result.events_imported,
-                                result.gkg_imported,
-                            );
-                            state.save()?;
-                            eprintln!(
-                                "Sync complete: {} files, {} events",
-                                result.files_downloaded, result.events_imported
-                            );
-                        }
-                        Err(e) => {
-                            let mut state = DaemonState::load()?;
-                            state.record_sync_failure(&e.to_string());
-                            state.save()?;
-                            eprintln!("Sync failed: {}", e);
-                        }
+            if task_name.as_str() == "sync" {
+                eprintln!("Running scheduled sync...");
+                match run_sync().await {
+                    Ok(result) => {
+                        let mut state = DaemonState::load()?;
+                        state.record_sync_success(
+                            result.files_downloaded,
+                            result.events_imported,
+                            result.gkg_imported,
+                        );
+                        state.save()?;
+                        eprintln!(
+                            "Sync complete: {} files, {} events",
+                            result.files_downloaded, result.events_imported
+                        );
                     }
-                    scheduler.mark_task_run("sync");
+                    Err(e) => {
+                        let mut state = DaemonState::load()?;
+                        state.record_sync_failure(&e.to_string());
+                        state.save()?;
+                        eprintln!("Sync failed: {}", e);
+                    }
                 }
-                _ => {}
+                scheduler.mark_task_run("sync");
             }
         }
 

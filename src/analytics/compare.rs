@@ -134,7 +134,7 @@ fn analyze_topic(
     let stats_row = stats_result.rows.first();
 
     let event_count = stats_row
-        .and_then(|r| r.get(0))
+        .and_then(|r| r.first())
         .and_then(|v| v.as_i64())
         .unwrap_or(0);
     let avg_tone = stats_row
@@ -181,7 +181,7 @@ fn analyze_topic(
         .iter()
         .map(|row| {
             let country = row
-                .get(0)
+                .first()
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
@@ -221,7 +221,7 @@ fn analyze_topic(
         .iter()
         .map(|row| {
             let event_code = row
-                .get(0)
+                .first()
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();

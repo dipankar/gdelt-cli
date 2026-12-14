@@ -172,7 +172,7 @@ pub fn get_skill_status() -> Result<SkillStatus> {
     })
 }
 
-fn read_installed_version(skill_dir: &PathBuf) -> Option<String> {
+fn read_installed_version(skill_dir: &std::path::Path) -> Option<String> {
     let manifest_path = skill_dir.join("manifest.json");
     if let Ok(content) = std::fs::read_to_string(manifest_path) {
         if let Ok(manifest) = serde_json::from_str::<SkillManifest>(&content) {

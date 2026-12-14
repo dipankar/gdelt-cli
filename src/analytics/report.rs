@@ -171,7 +171,7 @@ fn generate_summary(
     let total_events = events_result
         .rows
         .first()
-        .and_then(|r| r.get(0))
+        .and_then(|r| r.first())
         .and_then(|v| v.as_i64())
         .unwrap_or(0);
     let overall_tone = events_result
@@ -187,7 +187,7 @@ fn generate_summary(
     let total_gkg = gkg_result
         .rows
         .first()
-        .and_then(|r| r.get(0))
+        .and_then(|r| r.first())
         .and_then(|v| v.as_i64())
         .unwrap_or(0);
 
@@ -215,7 +215,7 @@ fn generate_summary(
         .rows
         .iter()
         .map(|row| {
-            let code = row.get(0).and_then(|v| v.as_str()).unwrap_or("");
+            let code = row.first().and_then(|v| v.as_str()).unwrap_or("");
             let count = row.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
             CategoryCount {
                 category: format_event_category(code),
@@ -298,7 +298,7 @@ impl Report {
             for cat in &self.summary.top_categories {
                 md.push_str(&format!("| {} | {} |\n", cat.category, cat.count));
             }
-            md.push_str("\n");
+            md.push('\n');
         }
 
         // Trends
@@ -315,7 +315,7 @@ impl Report {
                         trend.anomalies.len()
                     ));
                 }
-                md.push_str("\n");
+                md.push('\n');
             }
         }
 
@@ -334,7 +334,7 @@ impl Report {
                     entity.name, entity.entity_type, entity.count, tone
                 ));
             }
-            md.push_str("\n");
+            md.push('\n');
         }
 
         // Sentiment
