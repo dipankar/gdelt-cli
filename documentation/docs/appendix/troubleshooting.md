@@ -64,7 +64,7 @@ chmod +x ~/.local/bin/gdelt
 
 ## Network Issues
 
-### Connection refused / Network error (exit code 3)
+### Connection refused / Network error (exit code 10)
 
 **Symptom**: `Network error: connection refused` or timeout
 
@@ -92,7 +92,7 @@ chmod +x ~/.local/bin/gdelt
    proxy = "http://proxy.company.com:8080"
    ```
 
-### Rate limited (exit code 5)
+### Rate limited (exit code 12)
 
 **Symptom**: `Rate limited` error
 
@@ -178,7 +178,7 @@ chmod +x ~/.local/bin/gdelt
    gdelt doc search "topic" --no-cache
    ```
 
-### Invalid parameters (exit code 2)
+### Invalid parameters (exit code 2 or 4)
 
 **Symptom**: `Validation error: invalid parameter`
 
@@ -189,7 +189,7 @@ chmod +x ~/.local/bin/gdelt
 3. **Check language codes**: Use ISO 639-1 (en, es, fr)
 4. **Check sort options**: Use valid values (date-desc, tone-asc, etc.)
 
-### API error (exit code 4)
+### API error (exit code 13)
 
 **Symptom**: `API error` response
 
@@ -203,7 +203,7 @@ chmod +x ~/.local/bin/gdelt
 
 ## Database Issues
 
-### Database error (exit code 10)
+### Database error (exit code 40)
 
 **Symptom**: `Database error` when querying
 
@@ -278,7 +278,7 @@ chmod +x ~/.local/bin/gdelt
 
 ## Cache Issues
 
-### Cache error (exit code 11)
+### Cache error (exit code 20)
 
 **Symptom**: `Cache error` message
 

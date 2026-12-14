@@ -35,7 +35,7 @@ NC='\033[0m' # No Color
 
 # Project configuration
 PROJECT_NAME="gdelt"
-REPO="neul-labs/gdelt-cli"
+REPO="dipankar/gdelt-cli"
 
 # Build targets
 # Note: macOS targets require osxcross or native macOS build

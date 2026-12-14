@@ -1,6 +1,6 @@
 site_name: GDELT CLI
 site_description: Command-line interface for the GDELT Project — built for agents, optimized for automation
-site_url: https://dipankar.github.io/gdelt-cli
+site_url: https://dipankar.github.io/gdelt-cli/
 repo_url: https://github.com/dipankar/gdelt-cli
 repo_name: dipankar/gdelt-cli
 edit_uri: edit/main/documentation/docs/

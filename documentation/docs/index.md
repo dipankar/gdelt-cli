@@ -15,9 +15,9 @@
 
 ## What is GDELT?
 
-The [GDELT Project](https://www.gdeltproject.org/) monitors news media from nearly every country in 100+ languages, updating every 15 minutes. It's the largest open dataset of global human society, tracking events, sentiment, themes, and entities across the world's news.
+The [GDELT Project](https://www.gdeltproject.org/) monitors news media from nearly every country in 100+ languages, updating every 15 minutes. It tracks events, sentiment, themes, and entities across the world's news.
 
-**GDELT CLI** gives you powerful access to this data from your terminal.
+**GDELT CLI** gives you access to this data from your terminal. It is an unofficial tool, not affiliated with or endorsed by the GDELT Project.
 
 ---
 
@@ -79,7 +79,8 @@ gdelt serve
 === "Cargo"
 
     ```bash
-    cargo install --git https://github.com/dipankar/gdelt-cli
+    cargo install gdelt          # from crates.io
+    cargo install --git https://github.com/dipankar/gdelt-cli   # latest main
     ```
 
 === "From Source"

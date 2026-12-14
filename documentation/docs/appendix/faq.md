@@ -8,7 +8,7 @@ Common questions about GDELT CLI.
 
 ### What is GDELT?
 
-GDELT (Global Database of Events, Language, and Tone) is the largest open database of global human society. It monitors news media from nearly every country in 100+ languages, updating every 15 minutes.
+GDELT (Global Database of Events, Language, and Tone) is an open dataset that monitors news media from nearly every country in 100+ languages, updating every 15 minutes.
 
 ### Is GDELT CLI free?
 
@@ -115,7 +115,7 @@ rm -rf ~/.cache/gdelt/
 
 ### What are the API rate limits?
 
-GDELT doesn't publish official rate limits, but GDELT CLI defaults to 5 requests/second. If rate limited (exit code 5), wait and retry.
+GDELT doesn't publish official rate limits, but GDELT CLI defaults to 5 requests/second. If rate limited (exit code 12), wait and retry.
 
 ### Can I use GDELT CLI without internet?
 
@@ -246,7 +246,7 @@ export PATH="$PATH:$HOME/.local/bin"
 3. Try vacuum: `gdelt db vacuum`
 4. Rebuild: Delete and re-download
 
-### Rate limiting (exit code 5)
+### Rate limiting (exit code 12)
 
 1. Wait 60 seconds
 2. Enable caching

@@ -21,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/dipankar/gdelt-cli/main/install.sh 
 The script will:
 
 1. Detect your OS and architecture
-2. Download the latest release binary (if available)
+2. Download the latest release binary (if available; v0.1.0 ships Linux x86_64 only)
 3. Fall back to building from source if no binary exists
 4. Install to `~/.local/bin` or `/usr/local/bin`
 5. Add to your PATH if needed
@@ -58,12 +58,17 @@ This builds from the latest commit on the main branch.
 
 ### Install from crates.io
 
+The crate is published as `gdelt` (not `gdelt-cli`, which is an unrelated crate):
+
 ```bash
-cargo install gdelt-cli
+cargo install gdelt
+
+# With the MCP server
+cargo install gdelt --features mcp
 ```
 
 !!! note
-    The crates.io version may lag behind the GitHub release.
+    The crates.io version may lag behind the main branch.
 
 ---
 

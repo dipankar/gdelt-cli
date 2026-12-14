@@ -73,7 +73,6 @@ Handle errors programmatically:
 
 ```bash
 #!/bin/bash
-set -e
 
 gdelt doc search "topic" --json > results.json
 exit_code=$?
@@ -82,13 +81,13 @@ case $exit_code in
   0)
     echo "Success"
     ;;
-  3|5)
-    echo "Network issue, retrying..."
+  10|11|12)
+    echo "Network issue or rate limit, retrying..."
     sleep 60
     gdelt doc search "topic" --json > results.json
     ;;
-  20)
-    echo "No results found"
+  3)
+    echo "Not found"
     ;;
   *)
     echo "Error: $exit_code"
