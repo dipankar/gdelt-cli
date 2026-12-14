@@ -82,7 +82,9 @@ gdelt schema tools                # tool list in MCP format
 
 ### Exit codes
 
-Exit codes are grouped by cause: `0` success, `1`-`5` general, usage, not-found, validation and permission errors, `10`-`13` network, timeout, rate-limit and API errors, `20`-`21` cache, `30`-`31` config, `40` database, `60`-`61` download and import. Run `gdelt schema codes` for the full list, or see the [exit code reference](documentation/docs/reference/exit-codes.md).
+Exit codes are grouped by cause: `0` success, `1`-`5` general, usage, not-found, validation and permission errors, `10`-`13` network, timeout, rate-limit and API errors, `20`-`21` cache, `30`-`31` config, `40` database, `60`-`61` download and import. `100` partial success (some downloads failed). Run `gdelt schema codes` for the full list, or see the [exit code reference](documentation/docs/reference/exit-codes.md).
+
+In JSON mode, errors are a single JSON object on stderr: `{"error": {"code", "exit_code", "message", "hint", "retryable"}}`. Rate limits (429), 5xx responses, timeouts and connection errors are retried with backoff (`--retries`, `--wait-on-rate-limit`).
 
 ### API commands
 
