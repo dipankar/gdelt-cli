@@ -48,16 +48,19 @@ fn get_nested_value(config: &Config, keys: &[&str]) -> Result<serde_json::Value>
 
     let mut current = &config_json;
     for key in keys {
-        current = current.get(key).ok_or_else(|| {
-            GdeltError::Config(format!("Key not found: {}", keys.join(".")))
-        })?;
+        current = current
+            .get(key)
+            .ok_or_else(|| GdeltError::Config(format!("Key not found: {}", keys.join("."))))?;
     }
 
     Ok(current.clone())
 }
 
 fn set_config(key: &str, value: &str, global: &GlobalArgs) -> Result<ExitStatus> {
-    let config_path = global.config.clone().or_else(config::default_config_path)
+    let config_path = global
+        .config
+        .clone()
+        .or_else(config::default_config_path)
         .ok_or_else(|| GdeltError::Config("Could not determine config path".into()))?;
 
     // Load existing config or create new
@@ -72,7 +75,9 @@ fn set_config(key: &str, value: &str, global: &GlobalArgs) -> Result<ExitStatus>
     set_nested_value(&mut config, &parts, value)?;
 
     // Write config file
-    let toml = config.to_toml().map_err(|e| GdeltError::Config(e.to_string()))?;
+    let toml = config
+        .to_toml()
+        .map_err(|e| GdeltError::Config(e.to_string()))?;
 
     if let Some(parent) = config_path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -97,54 +102,119 @@ fn set_nested_value(config: &mut Config, keys: &[&str], value: &str) -> Result<(
 
     match keys[0] {
         "network" => match keys.get(1) {
-            Some(&"timeout_secs") => config.network.timeout_secs = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid number".into()))?,
-            Some(&"retries") => config.network.retries = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid number".into()))?,
-            Some(&"rate_limit_rps") => config.network.rate_limit_rps = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid number".into()))?,
-            Some(&"proxy") => config.network.proxy = if value.is_empty() { None } else { Some(value.to_string()) },
+            Some(&"timeout_secs") => {
+                config.network.timeout_secs = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid number".into()))?
+            }
+            Some(&"retries") => {
+                config.network.retries = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid number".into()))?
+            }
+            Some(&"rate_limit_rps") => {
+                config.network.rate_limit_rps = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid number".into()))?
+            }
+            Some(&"proxy") => {
+                config.network.proxy = if value.is_empty() {
+                    None
+                } else {
+                    Some(value.to_string())
+                }
+            }
             Some(&"user_agent") => config.network.user_agent = value.to_string(),
-            _ => return Err(GdeltError::Config(format!("Unknown network key: {}", keys.join(".")))),
+            _ => {
+                return Err(GdeltError::Config(format!(
+                    "Unknown network key: {}",
+                    keys.join(".")
+                )))
+            }
         },
         "cache" => match keys.get(1) {
-            Some(&"enabled") => config.cache.enabled = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid boolean".into()))?,
-            Some(&"max_size_mb") => config.cache.max_size_mb = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid number".into()))?,
-            _ => return Err(GdeltError::Config(format!("Unknown cache key: {}", keys.join(".")))),
+            Some(&"enabled") => {
+                config.cache.enabled = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid boolean".into()))?
+            }
+            Some(&"max_size_mb") => {
+                config.cache.max_size_mb = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid number".into()))?
+            }
+            _ => {
+                return Err(GdeltError::Config(format!(
+                    "Unknown cache key: {}",
+                    keys.join(".")
+                )))
+            }
         },
         "general" => match keys.get(1) {
             Some(&"default_format") => config.general.default_format = value.to_string(),
             Some(&"timezone") => config.general.timezone = value.to_string(),
-            Some(&"color") => config.general.color = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid boolean".into()))?,
-            Some(&"quiet") => config.general.quiet = value.parse()
-                .map_err(|_| GdeltError::Config("Invalid boolean".into()))?,
-            _ => return Err(GdeltError::Config(format!("Unknown general key: {}", keys.join(".")))),
+            Some(&"color") => {
+                config.general.color = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid boolean".into()))?
+            }
+            Some(&"quiet") => {
+                config.general.quiet = value
+                    .parse()
+                    .map_err(|_| GdeltError::Config("Invalid boolean".into()))?
+            }
+            _ => {
+                return Err(GdeltError::Config(format!(
+                    "Unknown general key: {}",
+                    keys.join(".")
+                )))
+            }
         },
         "defaults" => match keys.get(1) {
             Some(&"doc") => match keys.get(2) {
                 Some(&"timespan") => config.defaults.doc.timespan = value.to_string(),
-                Some(&"max_records") => config.defaults.doc.max_records = value.parse()
-                    .map_err(|_| GdeltError::Config("Invalid number".into()))?,
+                Some(&"max_records") => {
+                    config.defaults.doc.max_records = value
+                        .parse()
+                        .map_err(|_| GdeltError::Config("Invalid number".into()))?
+                }
                 Some(&"sort") => config.defaults.doc.sort = value.to_string(),
-                _ => return Err(GdeltError::Config(format!("Unknown defaults.doc key: {}", keys.join(".")))),
+                _ => {
+                    return Err(GdeltError::Config(format!(
+                        "Unknown defaults.doc key: {}",
+                        keys.join(".")
+                    )))
+                }
             },
-            _ => return Err(GdeltError::Config(format!("Unknown defaults key: {}", keys.join(".")))),
+            _ => {
+                return Err(GdeltError::Config(format!(
+                    "Unknown defaults key: {}",
+                    keys.join(".")
+                )))
+            }
         },
-        _ => return Err(GdeltError::Config(format!("Unknown key: {}", keys.join(".")))),
+        _ => {
+            return Err(GdeltError::Config(format!(
+                "Unknown key: {}",
+                keys.join(".")
+            )))
+        }
     }
 
     Ok(())
 }
 
 fn reset_config(global: &GlobalArgs) -> Result<ExitStatus> {
-    let config_path = global.config.clone().or_else(config::default_config_path)
+    let config_path = global
+        .config
+        .clone()
+        .or_else(config::default_config_path)
         .ok_or_else(|| GdeltError::Config("Could not determine config path".into()))?;
 
     let config = Config::default();
-    let toml = config.to_toml().map_err(|e| GdeltError::Config(e.to_string()))?;
+    let toml = config
+        .to_toml()
+        .map_err(|e| GdeltError::Config(e.to_string()))?;
 
     if let Some(parent) = config_path.parent() {
         std::fs::create_dir_all(parent)?;

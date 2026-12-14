@@ -1,8 +1,10 @@
 //! GEO API command handlers.
 
 use crate::api::client::GdeltClient;
-use crate::api::geo::{GeoApi, GeoSearchParams, GeoPointsParams, GeoHeatmapParams, GeoAggregateParams};
-use crate::cli::args::{GeoCommand, GlobalArgs, AggregationLevel};
+use crate::api::geo::{
+    GeoAggregateParams, GeoApi, GeoHeatmapParams, GeoPointsParams, GeoSearchParams,
+};
+use crate::cli::args::{AggregationLevel, GeoCommand, GlobalArgs};
 use crate::cli::output::OutputWriter;
 use crate::error::{ExitStatus, Result};
 

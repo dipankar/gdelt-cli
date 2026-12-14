@@ -49,10 +49,7 @@ pub async fn handle_enrich(args: EnrichArgs, global: &GlobalArgs) -> Result<Exit
     };
 
     // Convert to ArticleInput
-    let articles: Vec<ArticleInput> = urls
-        .into_iter()
-        .map(ArticleInput::new)
-        .collect();
+    let articles: Vec<ArticleInput> = urls.into_iter().map(ArticleInput::new).collect();
 
     // Enrich articles
     let (enriched, stats) = service

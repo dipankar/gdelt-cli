@@ -162,14 +162,17 @@ async fn call_doc_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = DocApi::new(client);
-            match api.search(crate::api::doc::DocSearchParams {
-                query: input.query,
-                timespan: Some(input.timespan),
-                max_records: Some(input.max_records),
-                source_lang: input.lang,
-                source_country: input.country,
-                ..Default::default()
-            }).await {
+            match api
+                .search(crate::api::doc::DocSearchParams {
+                    query: input.query,
+                    timespan: Some(input.timespan),
+                    max_records: Some(input.max_records),
+                    source_lang: input.lang,
+                    source_country: input.country,
+                    ..Default::default()
+                })
+                .await
+            {
                 Ok(results) => tool_result(id, ToolResult::success(results)),
                 Err(e) => tool_result(id, ToolResult::<()>::error(e.to_string())),
             }
@@ -230,10 +233,7 @@ async fn call_gkg_query(id: Option<Value>, args: Option<&Value>) -> Value {
                 format!("WHERE {}", conditions.join(" AND "))
             };
 
-            let sql = format!(
-                "SELECT * FROM gkg {} LIMIT {}",
-                where_clause, input.limit
-            );
+            let sql = format!("SELECT * FROM gkg {} LIMIT {}", where_clause, input.limit);
 
             match db.query(&sql) {
                 Ok(results) => tool_result(id, ToolResult::success(results)),
@@ -245,7 +245,9 @@ async fn call_gkg_query(id: Option<Value>, args: Option<&Value>) -> Value {
 }
 
 async fn call_analytics_trends(id: Option<Value>, args: Option<&Value>) -> Value {
-    let input: AnalyticsTrendsInput = match args.and_then(|a| serde_json::from_value(a.clone()).ok()) {
+    let input: AnalyticsTrendsInput = match args
+        .and_then(|a| serde_json::from_value(a.clone()).ok())
+    {
         Some(i) => i,
         None => return json_rpc_error(id, -32602, "Invalid arguments for gdelt_analytics_trends"),
     };
@@ -267,10 +269,17 @@ async fn call_analytics_trends(id: Option<Value>, args: Option<&Value>) -> Value
 }
 
 async fn call_analytics_sentiment(id: Option<Value>, args: Option<&Value>) -> Value {
-    let input: AnalyticsSentimentInput = match args.and_then(|a| serde_json::from_value(a.clone()).ok()) {
-        Some(i) => i,
-        None => return json_rpc_error(id, -32602, "Invalid arguments for gdelt_analytics_sentiment"),
-    };
+    let input: AnalyticsSentimentInput =
+        match args.and_then(|a| serde_json::from_value(a.clone()).ok()) {
+            Some(i) => i,
+            None => {
+                return json_rpc_error(
+                    id,
+                    -32602,
+                    "Invalid arguments for gdelt_analytics_sentiment",
+                )
+            }
+        };
 
     match AnalyticsDb::open() {
         Ok(db) => {
@@ -296,13 +305,16 @@ async fn call_geo_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = GeoApi::new(client);
-            match api.search(crate::api::geo::GeoSearchParams {
-                query: input.query,
-                timespan: Some(input.timespan),
-                max_points: Some(input.max_points),
-                country: input.country,
-                ..Default::default()
-            }).await {
+            match api
+                .search(crate::api::geo::GeoSearchParams {
+                    query: input.query,
+                    timespan: Some(input.timespan),
+                    max_points: Some(input.max_points),
+                    country: input.country,
+                    ..Default::default()
+                })
+                .await
+            {
                 Ok(results) => tool_result(id, ToolResult::success(results)),
                 Err(e) => tool_result(id, ToolResult::<()>::error(e.to_string())),
             }
@@ -320,12 +332,15 @@ async fn call_tv_search(id: Option<Value>, args: Option<&Value>) -> Value {
     match GdeltClient::new() {
         Ok(client) => {
             let api = TvApi::new(client);
-            match api.search(crate::api::tv::TvSearchParams {
-                query: input.query,
-                timespan: Some(input.timespan),
-                station: input.station,
-                ..Default::default()
-            }).await {
+            match api
+                .search(crate::api::tv::TvSearchParams {
+                    query: input.query,
+                    timespan: Some(input.timespan),
+                    station: input.station,
+                    ..Default::default()
+                })
+                .await
+            {
                 Ok(results) => tool_result(id, ToolResult::success(results)),
                 Err(e) => tool_result(id, ToolResult::<()>::error(e.to_string())),
             }

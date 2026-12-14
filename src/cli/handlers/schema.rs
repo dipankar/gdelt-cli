@@ -245,7 +245,10 @@ fn describe_command(command: &str, global: &GlobalArgs) -> Result<ExitStatus> {
             ]
         }),
         _ => {
-            return Err(GdeltError::NotFound(format!("Unknown command: {}", command)));
+            return Err(GdeltError::NotFound(format!(
+                "Unknown command: {}",
+                command
+            )));
         }
     };
 
@@ -318,7 +321,10 @@ fn describe_output(command: &str, global: &GlobalArgs) -> Result<ExitStatus> {
             }
         }),
         _ => {
-            return Err(GdeltError::NotFound(format!("Unknown command: {}", command)));
+            return Err(GdeltError::NotFound(format!(
+                "Unknown command: {}",
+                command
+            )));
         }
     };
 

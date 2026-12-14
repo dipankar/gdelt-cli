@@ -2,7 +2,7 @@
 
 use crate::cli::args::{GkgCommand, GlobalArgs};
 use crate::cli::output::OutputWriter;
-use crate::db::duckdb::{AnalyticsDb, validation};
+use crate::db::duckdb::{validation, AnalyticsDb};
 use crate::error::{ExitStatus, Result};
 
 /// Handle GKG commands
@@ -62,8 +62,7 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
                 ORDER BY date DESC
                 LIMIT {}
                 "#,
-                where_clause,
-                args.limit
+                where_clause, args.limit
             );
 
             let params_refs: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
@@ -148,9 +147,7 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
                 ORDER BY count DESC
                 LIMIT 100
                 "#,
-                where_clause,
-                pattern_filter,
-                args.min_count
+                where_clause, pattern_filter, args.min_count
             );
 
             let params_refs: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
@@ -187,9 +184,7 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
                 ORDER BY count DESC
                 LIMIT {}
                 "#,
-                args.min_count,
-                pattern_filter,
-                args.limit
+                args.min_count, pattern_filter, args.limit
             );
 
             let params_refs: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
@@ -226,9 +221,7 @@ pub async fn handle_gkg(cmd: GkgCommand, global: &GlobalArgs) -> Result<ExitStat
                 ORDER BY count DESC
                 LIMIT {}
                 "#,
-                args.min_count,
-                pattern_filter,
-                args.limit
+                args.min_count, pattern_filter, args.limit
             );
 
             let params_refs: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();

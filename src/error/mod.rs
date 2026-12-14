@@ -38,7 +38,10 @@ pub enum GdeltError {
     Validation(String),
 
     #[error("API error: {message}")]
-    Api { message: String, status_code: Option<u16> },
+    Api {
+        message: String,
+        status_code: Option<u16>,
+    },
 
     #[error("Rate limited: retry after {retry_after_secs} seconds")]
     RateLimited { retry_after_secs: u64 },
@@ -86,7 +89,10 @@ impl GdeltError {
             Self::Database(_) | Self::DuckDb(_) | Self::Sqlite(_) => ExitStatus::DatabaseError,
             Self::Config(_) => ExitStatus::ConfigError,
             Self::Validation(_) => ExitStatus::ValidationError,
-            Self::Api { status_code: Some(404), .. } => ExitStatus::NotFound,
+            Self::Api {
+                status_code: Some(404),
+                ..
+            } => ExitStatus::NotFound,
             Self::Api { .. } => ExitStatus::ApiError,
             Self::RateLimited { .. } => ExitStatus::RateLimited,
             Self::NotFound(_) => ExitStatus::NotFound,
@@ -129,7 +135,10 @@ impl GdeltError {
                     msg.clone()
                 }
             }
-            Self::Api { message, status_code: Some(404) } => {
+            Self::Api {
+                message,
+                status_code: Some(404),
+            } => {
                 format!(
                     "API endpoint not found. This may be a temporary issue or the endpoint may be deprecated.\n\
                      Original error: {}\n\
@@ -228,7 +237,10 @@ impl GdeltError {
     /// Whether repeating the same command later may succeed.
     pub fn retryable(&self) -> bool {
         match self {
-            Self::Api { status_code: Some(code), .. } => matches!(code, 429 | 500 | 502 | 503 | 504),
+            Self::Api {
+                status_code: Some(code),
+                ..
+            } => matches!(code, 429 | 500 | 502 | 503 | 504),
             Self::Api { message, .. } => message.contains("HTML instead of JSON"),
             Self::Download(_) => true,
             _ => matches!(
@@ -253,7 +265,10 @@ impl GdeltError {
             Self::RateLimited { retry_after_secs } => {
                 err["retry_after_secs"] = serde_json::json!(retry_after_secs);
             }
-            Self::Api { status_code: Some(code), .. } => {
+            Self::Api {
+                status_code: Some(code),
+                ..
+            } => {
                 err["http_status"] = serde_json::json!(code);
             }
             _ => {}

@@ -45,7 +45,8 @@ impl ScheduledTask {
     pub fn daily(name: &str, hour: u8, minute: u8) -> Self {
         let now = Utc::now();
         let today = now.date_naive();
-        let run_time = today.and_hms_opt(hour as u32, minute as u32, 0)
+        let run_time = today
+            .and_hms_opt(hour as u32, minute as u32, 0)
             .unwrap_or_else(|| today.and_hms_opt(0, 0, 0).unwrap());
 
         let next_run = if run_time.and_utc() > now {
@@ -80,7 +81,8 @@ impl ScheduledTask {
             Schedule::Daily { hour, minute } => {
                 let now = Utc::now();
                 let today = now.date_naive();
-                let run_time = today.and_hms_opt(*hour as u32, *minute as u32, 0)
+                let run_time = today
+                    .and_hms_opt(*hour as u32, *minute as u32, 0)
                     .unwrap_or_else(|| today.and_hms_opt(0, 0, 0).unwrap());
 
                 if run_time.and_utc() > now {

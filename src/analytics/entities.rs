@@ -202,7 +202,11 @@ fn extract_locations(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<En
         ORDER BY cnt DESC
         LIMIT {}
         "#,
-        if date_filter.is_empty() { "WHERE" } else { &date_filter },
+        if date_filter.is_empty() {
+            "WHERE"
+        } else {
+            &date_filter
+        },
         if date_filter.is_empty() { "" } else { "AND" },
         having_clause,
         config.limit
@@ -233,7 +237,10 @@ fn extract_locations(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<En
     Ok(results)
 }
 
-fn extract_persons_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<EntityResult>> {
+fn extract_persons_from_gkg(
+    db: &AnalyticsDb,
+    config: &EntitiesConfig,
+) -> Result<Vec<EntityResult>> {
     let having_clause = format!("HAVING COUNT(*) >= {}", config.min_count);
 
     // GKG stores persons as an array - unnest it
@@ -263,7 +270,11 @@ fn extract_persons_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result
     let mut results = Vec::new();
     for row in &query_result.rows {
         results.push(EntityResult {
-            name: row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            name: row
+                .get(0)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
             entity_type: EntityType::Person,
             count: row.get(1).and_then(|v| v.as_i64()).unwrap_or(0),
             avg_tone: row.get(2).and_then(|v| v.as_f64()),
@@ -275,7 +286,10 @@ fn extract_persons_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result
     Ok(results)
 }
 
-fn extract_organizations_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<Vec<EntityResult>> {
+fn extract_organizations_from_gkg(
+    db: &AnalyticsDb,
+    config: &EntitiesConfig,
+) -> Result<Vec<EntityResult>> {
     let having_clause = format!("HAVING COUNT(*) >= {}", config.min_count);
 
     let sql = format!(
@@ -304,7 +318,11 @@ fn extract_organizations_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> 
     let mut results = Vec::new();
     for row in &query_result.rows {
         results.push(EntityResult {
-            name: row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            name: row
+                .get(0)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
             entity_type: EntityType::Organization,
             count: row.get(1).and_then(|v| v.as_i64()).unwrap_or(0),
             avg_tone: row.get(2).and_then(|v| v.as_f64()),
@@ -345,7 +363,11 @@ fn extract_themes_from_gkg(db: &AnalyticsDb, config: &EntitiesConfig) -> Result<
     let mut results = Vec::new();
     for row in &query_result.rows {
         results.push(EntityResult {
-            name: row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string(),
+            name: row
+                .get(0)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
             entity_type: EntityType::Theme,
             count: row.get(1).and_then(|v| v.as_i64()).unwrap_or(0),
             avg_tone: row.get(2).and_then(|v| v.as_f64()),

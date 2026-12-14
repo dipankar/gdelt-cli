@@ -166,12 +166,12 @@ pub struct CacheTtlConfig {
 impl Default for CacheTtlConfig {
     fn default() -> Self {
         Self {
-            doc_search: Duration::from_secs(3600),         // 1 hour
-            doc_timeline: Duration::from_secs(1800),       // 30 minutes
-            geo: Duration::from_secs(86400),               // 24 hours
-            tv: Duration::from_secs(7200),                 // 2 hours
-            raw_response: Duration::from_secs(900),        // 15 minutes
-            grace_period: Duration::from_secs(300),        // 5 minutes
+            doc_search: Duration::from_secs(3600),   // 1 hour
+            doc_timeline: Duration::from_secs(1800), // 30 minutes
+            geo: Duration::from_secs(86400),         // 24 hours
+            tv: Duration::from_secs(7200),           // 2 hours
+            raw_response: Duration::from_secs(900),  // 15 minutes
+            grace_period: Duration::from_secs(300),  // 5 minutes
         }
     }
 }

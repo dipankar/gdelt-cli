@@ -93,7 +93,9 @@ pub fn stop_daemon() -> Result<DaemonInfo> {
         return Err(GdeltError::Daemon("Daemon is not running".into()));
     }
 
-    let pid = state.pid.ok_or_else(|| GdeltError::Daemon("No PID found".into()))?;
+    let pid = state
+        .pid
+        .ok_or_else(|| GdeltError::Daemon("No PID found".into()))?;
 
     // Send SIGTERM
     #[cfg(unix)]
@@ -156,8 +158,12 @@ fn get_daemon_info(state: &DaemonState) -> DaemonInfo {
         running: state.running && state.is_actually_running(),
         pid: state.pid,
         uptime_secs,
-        last_sync: state.last_sync.map(|t| t.format("%Y-%m-%d %H:%M:%S UTC").to_string()),
-        next_sync: state.next_sync.map(|t| t.format("%Y-%m-%d %H:%M:%S UTC").to_string()),
+        last_sync: state
+            .last_sync
+            .map(|t| t.format("%Y-%m-%d %H:%M:%S UTC").to_string()),
+        next_sync: state
+            .next_sync
+            .map(|t| t.format("%Y-%m-%d %H:%M:%S UTC").to_string()),
         sync_status: state.sync_status.clone(),
         mcp_enabled: state.mcp_enabled,
         mcp_port: state.mcp_port,

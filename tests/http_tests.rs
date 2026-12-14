@@ -60,7 +60,13 @@ async fn gives_up_after_retries_with_retryable_api_error() {
         .await;
 
     let err = fast_client(2).get_text(&server.uri()).await.unwrap_err();
-    assert!(matches!(err, GdeltError::Api { status_code: Some(502), .. }));
+    assert!(matches!(
+        err,
+        GdeltError::Api {
+            status_code: Some(502),
+            ..
+        }
+    ));
     assert_eq!(err.exit_status(), ExitStatus::ApiError);
     assert!(err.retryable());
     assert_eq!(request_count(&server).await, 3, "1 attempt + 2 retries");
@@ -120,7 +126,12 @@ async fn long_retry_after_on_429_fails_fast_with_rate_limited() {
         .await;
 
     let err = fast_client(3).get_text(&server.uri()).await.unwrap_err();
-    assert!(matches!(err, GdeltError::RateLimited { retry_after_secs: 120 }));
+    assert!(matches!(
+        err,
+        GdeltError::RateLimited {
+            retry_after_secs: 120
+        }
+    ));
     assert_eq!(err.exit_status(), ExitStatus::RateLimited);
     assert_eq!(request_count(&server).await, 1);
 
@@ -158,7 +169,8 @@ async fn gdelt_plain_text_rate_limit_without_retries_is_rate_limited() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string("Please limit requests to one every 5 seconds."),
+            ResponseTemplate::new(200)
+                .set_body_string("Please limit requests to one every 5 seconds."),
         )
         .mount(&server)
         .await;
@@ -172,7 +184,8 @@ async fn plain_text_api_error_is_reported_not_parsed() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string("Your search contained a phrase that was too short."),
+            ResponseTemplate::new(200)
+                .set_body_string("Your search contained a phrase that was too short."),
         )
         .mount(&server)
         .await;
@@ -295,8 +308,18 @@ fn doc_search_filters_become_query_operators() {
     );
     assert_eq!(q["timespan"], "24h");
     assert_eq!(q["maxrecords"], "250", "GDELT caps ArtList at 250");
-    for bogus in ["sourcelang", "sourcecountry", "domain", "theme", "tonemin", "tonemax"] {
-        assert!(!q.contains_key(bogus), "{bogus} is not a DOC 2.0 URL parameter");
+    for bogus in [
+        "sourcelang",
+        "sourcecountry",
+        "domain",
+        "theme",
+        "tonemin",
+        "tonemax",
+    ] {
+        assert!(
+            !q.contains_key(bogus),
+            "{bogus} is not a DOC 2.0 URL parameter"
+        );
     }
 }
 

@@ -2,10 +2,10 @@
 
 use crate::api::client::GdeltClient;
 use crate::api::tv::{
-    TvApi, TvAiApi, TvSearchParams, TvClipsParams, TvTimelineParams, TvStationsParams,
-    TvAiSearchParams, TvAiConceptsParams, TvAiVisualParams,
+    TvAiApi, TvAiConceptsParams, TvAiSearchParams, TvAiVisualParams, TvApi, TvClipsParams,
+    TvSearchParams, TvStationsParams, TvTimelineParams,
 };
-use crate::cli::args::{TvCommand, TvAiCommand, GlobalArgs};
+use crate::cli::args::{GlobalArgs, TvAiCommand, TvCommand};
 use crate::cli::output::OutputWriter;
 use crate::error::{ExitStatus, Result};
 

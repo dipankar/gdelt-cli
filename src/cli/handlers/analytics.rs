@@ -9,8 +9,8 @@ use crate::analytics::{
 };
 use crate::cli::args::{
     AnalyticsCommand, AnalyticsCompareArgs, AnalyticsEntitiesArgs, AnalyticsSentimentArgs,
-    AnalyticsTrendsArgs, EntityTypeArg, GlobalArgs, Granularity as ArgGranularity,
-    ReportArgs, ReportCommand, ReportCustomArgs, SentimentDimension as ArgSentimentDimension,
+    AnalyticsTrendsArgs, EntityTypeArg, GlobalArgs, Granularity as ArgGranularity, ReportArgs,
+    ReportCommand, ReportCustomArgs, SentimentDimension as ArgSentimentDimension,
 };
 use crate::cli::output::OutputWriter;
 use crate::db::AnalyticsDb;
@@ -30,7 +30,9 @@ pub async fn handle_analytics(cmd: AnalyticsCommand, global: &GlobalArgs) -> Res
 
 async fn handle_trends(args: AnalyticsTrendsArgs, global: &GlobalArgs) -> Result<ExitStatus> {
     if args.topics.is_empty() {
-        return Err(GdeltError::Validation("At least one topic is required".into()));
+        return Err(GdeltError::Validation(
+            "At least one topic is required".into(),
+        ));
     }
 
     let db = AnalyticsDb::open()?;

@@ -1,6 +1,6 @@
 //! Database management command handlers.
 
-use crate::cli::args::{DbCommand, GlobalArgs, ExportFormat as CliExportFormat};
+use crate::cli::args::{DbCommand, ExportFormat as CliExportFormat, GlobalArgs};
 use crate::cli::output::OutputWriter;
 use crate::db::duckdb::{AnalyticsDb, ExportFormat};
 use crate::error::{ExitStatus, GdeltError, Result};
@@ -24,7 +24,7 @@ pub async fn handle_db(cmd: DbCommand, global: &GlobalArgs) -> Result<ExitStatus
                 let top_countries = db.query(
                     "SELECT action_geo_country_code as country, COUNT(*) as count
                      FROM events WHERE action_geo_country_code IS NOT NULL
-                     GROUP BY action_geo_country_code ORDER BY count DESC LIMIT 10"
+                     GROUP BY action_geo_country_code ORDER BY count DESC LIMIT 10",
                 )?;
 
                 output.write_value(&json!({
@@ -97,17 +97,17 @@ pub async fn handle_db(cmd: DbCommand, global: &GlobalArgs) -> Result<ExitStatus
             let output = OutputWriter::new(global);
 
             // Detect format from extension if not specified
-            let ext = args.input.extension()
+            let ext = args
+                .input
+                .extension()
                 .and_then(|e| e.to_str())
                 .unwrap_or("");
 
-            let format = args.format.unwrap_or_else(|| {
-                match ext {
-                    "parquet" => CliExportFormat::Parquet,
-                    "csv" => CliExportFormat::Csv,
-                    "json" | "jsonl" => CliExportFormat::Json,
-                    _ => CliExportFormat::Csv,
-                }
+            let format = args.format.unwrap_or_else(|| match ext {
+                "parquet" => CliExportFormat::Parquet,
+                "csv" => CliExportFormat::Csv,
+                "json" | "jsonl" => CliExportFormat::Json,
+                _ => CliExportFormat::Csv,
             });
 
             let path_str = args.input.to_string_lossy();
@@ -149,10 +149,13 @@ pub async fn handle_db(cmd: DbCommand, global: &GlobalArgs) -> Result<ExitStatus
 
             // Basic SQL injection prevention
             let query_lower = args.query.to_lowercase();
-            if query_lower.contains("drop ") || query_lower.contains("truncate ") ||
-               query_lower.contains("delete ") || query_lower.contains("alter ") {
+            if query_lower.contains("drop ")
+                || query_lower.contains("truncate ")
+                || query_lower.contains("delete ")
+                || query_lower.contains("alter ")
+            {
                 return Err(GdeltError::Validation(
-                    "Destructive queries not allowed. Use data management commands instead.".into()
+                    "Destructive queries not allowed. Use data management commands instead.".into(),
                 ));
             }
 

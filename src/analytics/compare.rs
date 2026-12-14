@@ -180,14 +180,22 @@ fn analyze_topic(
         .rows
         .iter()
         .map(|row| {
-            let country = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let country = row
+                .get(0)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let count = row.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
             let percentage = if event_count > 0 {
                 count as f64 / event_count as f64 * 100.0
             } else {
                 0.0
             };
-            CountryCount { country, count, percentage }
+            CountryCount {
+                country,
+                count,
+                percentage,
+            }
         })
         .collect();
 
@@ -212,7 +220,11 @@ fn analyze_topic(
         .rows
         .iter()
         .map(|row| {
-            let event_code = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let event_code = row
+                .get(0)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let count = row.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
             let percentage = if event_count > 0 {
                 count as f64 / event_count as f64 * 100.0
@@ -250,13 +262,17 @@ fn calculate_comparison(topic_a: &TopicStats, topic_b: &TopicStats) -> Compariso
     let goldstein_diff = topic_a.avg_goldstein - topic_b.avg_goldstein;
 
     // Jaccard similarity for countries
-    let countries_a: std::collections::HashSet<_> = topic_a.top_countries.iter().map(|c| &c.country).collect();
-    let countries_b: std::collections::HashSet<_> = topic_b.top_countries.iter().map(|c| &c.country).collect();
+    let countries_a: std::collections::HashSet<_> =
+        topic_a.top_countries.iter().map(|c| &c.country).collect();
+    let countries_b: std::collections::HashSet<_> =
+        topic_b.top_countries.iter().map(|c| &c.country).collect();
     let country_similarity = jaccard_similarity(&countries_a, &countries_b);
 
     // Jaccard similarity for event types
-    let events_a: std::collections::HashSet<_> = topic_a.event_types.iter().map(|e| &e.event_code).collect();
-    let events_b: std::collections::HashSet<_> = topic_b.event_types.iter().map(|e| &e.event_code).collect();
+    let events_a: std::collections::HashSet<_> =
+        topic_a.event_types.iter().map(|e| &e.event_code).collect();
+    let events_b: std::collections::HashSet<_> =
+        topic_b.event_types.iter().map(|e| &e.event_code).collect();
     let event_type_similarity = jaccard_similarity(&events_a, &events_b);
 
     ComparisonMetrics {
@@ -268,7 +284,10 @@ fn calculate_comparison(topic_a: &TopicStats, topic_b: &TopicStats) -> Compariso
     }
 }
 
-fn jaccard_similarity<T: std::hash::Hash + Eq>(set_a: &std::collections::HashSet<T>, set_b: &std::collections::HashSet<T>) -> f64 {
+fn jaccard_similarity<T: std::hash::Hash + Eq>(
+    set_a: &std::collections::HashSet<T>,
+    set_b: &std::collections::HashSet<T>,
+) -> f64 {
     let intersection = set_a.intersection(set_b).count();
     let union = set_a.union(set_b).count();
 

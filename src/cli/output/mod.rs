@@ -244,7 +244,8 @@ impl<'a> OutputWriter<'a> {
                         // Write rows
                         for item in arr {
                             if let serde_json::Value::Object(row) = item {
-                                let values: Vec<String> = headers.iter()
+                                let values: Vec<String> = headers
+                                    .iter()
                                     .map(|h| {
                                         row.get(*h)
                                             .map(|v| match v {

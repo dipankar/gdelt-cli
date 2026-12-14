@@ -8,4 +8,3 @@ pub mod entities;
 pub mod report;
 pub mod sentiment;
 pub mod trends;
-

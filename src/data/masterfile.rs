@@ -73,7 +73,9 @@ impl MasterFileList {
 
         // Optionally fetch translation file list
         if include_translations {
-            let trans_list = client.get_text(endpoints::MASTER_FILE_LIST_TRANSLATION).await?;
+            let trans_list = client
+                .get_text(endpoints::MASTER_FILE_LIST_TRANSLATION)
+                .await?;
             entries.extend(Self::parse_list(&trans_list, true));
         }
 
@@ -254,7 +256,13 @@ impl FileEntry {
 
     /// Get a unique file ID
     pub fn file_id(&self) -> String {
-        format!("{}_{}", self.datetime.map(|dt| dt.format("%Y%m%d%H%M%S").to_string()).unwrap_or_default(), self.file_type.as_str())
+        format!(
+            "{}_{}",
+            self.datetime
+                .map(|dt| dt.format("%Y%m%d%H%M%S").to_string())
+                .unwrap_or_default(),
+            self.file_type.as_str()
+        )
     }
 
     /// Get the date as YYYYMMDD integer

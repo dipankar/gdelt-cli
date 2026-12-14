@@ -148,7 +148,8 @@ impl DaemonState {
     /// Record a successful sync
     pub fn record_sync_success(&mut self, files: u64, events: u64, gkg: u64) {
         self.last_sync = Some(Utc::now());
-        self.next_sync = Some(Utc::now() + chrono::Duration::seconds(self.sync_interval_secs as i64));
+        self.next_sync =
+            Some(Utc::now() + chrono::Duration::seconds(self.sync_interval_secs as i64));
         self.sync_status.files_synced = files;
         self.sync_status.events_imported = events;
         self.sync_status.gkg_imported = gkg;

@@ -1,7 +1,7 @@
 //! Database integration tests
 
-use gdelt::db::duckdb::{AnalyticsDb, EventFilters};
 use gdelt::db::cache::CacheDb;
+use gdelt::db::duckdb::{AnalyticsDb, EventFilters};
 
 #[test]
 fn test_analytics_db_open_memory() {
@@ -66,7 +66,10 @@ fn test_lookup_nonexistent_event() {
     let db = AnalyticsDb::open_memory().unwrap();
     let event = db.lookup_event(999999999);
     assert!(event.is_ok());
-    assert!(event.unwrap().is_none(), "Should not find nonexistent event");
+    assert!(
+        event.unwrap().is_none(),
+        "Should not find nonexistent event"
+    );
 }
 
 #[test]

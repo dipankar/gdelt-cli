@@ -82,7 +82,9 @@ impl Downloader {
                     let pb = mp.add(ProgressBar::new(file.size));
                     pb.set_style(
                         ProgressStyle::default_bar()
-                            .template("{spinner:.green} {msg} [{bar:30.cyan/blue}] {bytes}/{total_bytes}")
+                            .template(
+                                "{spinner:.green} {msg} [{bar:30.cyan/blue}] {bytes}/{total_bytes}",
+                            )
                             .unwrap()
                             .progress_chars("#>-"),
                     );
@@ -94,7 +96,8 @@ impl Downloader {
                 async move {
                     let _permit = permit.acquire().await.unwrap();
 
-                    let result = Self::download_single(&client, file, &download_dir, file_pb.as_ref()).await;
+                    let result =
+                        Self::download_single(&client, file, &download_dir, file_pb.as_ref()).await;
 
                     if let Some(ref pb) = file_pb {
                         pb.finish_and_clear();
@@ -260,7 +263,8 @@ impl Downloader {
             return Err(GdeltError::Download("Empty ZIP file".into()));
         }
 
-        let mut inner = archive.by_index(0)
+        let mut inner = archive
+            .by_index(0)
             .map_err(|e| GdeltError::Download(format!("Failed to read ZIP entry: {}", e)))?;
 
         let mut output = std::fs::File::create(output_path)?;
@@ -316,9 +320,13 @@ impl Downloader {
             let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
             let matches = match file_type {
-                Some(FileType::Events) => filename.contains(".export.") || filename.contains("export"),
+                Some(FileType::Events) => {
+                    filename.contains(".export.") || filename.contains("export")
+                }
                 Some(FileType::Gkg) => filename.contains(".gkg.") || filename.contains("gkg"),
-                Some(FileType::Mentions) => filename.contains(".mentions.") || filename.contains("mentions"),
+                Some(FileType::Mentions) => {
+                    filename.contains(".mentions.") || filename.contains("mentions")
+                }
                 Some(FileType::Unknown) | None => true,
             };
 

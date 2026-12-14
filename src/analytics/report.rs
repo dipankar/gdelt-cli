@@ -140,10 +140,7 @@ pub fn generate_report(db: &AnalyticsDb, config: &ReportConfig) -> Result<Report
         })
         .collect();
 
-    let title = format!(
-        "GDELT Report: {} to {}",
-        config.start_date, config.end_date
-    );
+    let title = format!("GDELT Report: {} to {}", config.start_date, config.end_date);
 
     Ok(Report {
         title,
@@ -272,12 +269,26 @@ impl Report {
 
         // Summary
         md.push_str("## Summary\n\n");
-        md.push_str(&format!("- **Date Range**: {} to {} ({} days)\n",
-            self.date_range.start, self.date_range.end, self.date_range.days));
-        md.push_str(&format!("- **Total Events**: {}\n", self.summary.total_events));
-        md.push_str(&format!("- **Total GKG Records**: {}\n", self.summary.total_gkg));
-        md.push_str(&format!("- **Average Daily Events**: {:.1}\n", self.summary.avg_daily_events));
-        md.push_str(&format!("- **Overall Tone**: {:.2}\n\n", self.summary.overall_tone));
+        md.push_str(&format!(
+            "- **Date Range**: {} to {} ({} days)\n",
+            self.date_range.start, self.date_range.end, self.date_range.days
+        ));
+        md.push_str(&format!(
+            "- **Total Events**: {}\n",
+            self.summary.total_events
+        ));
+        md.push_str(&format!(
+            "- **Total GKG Records**: {}\n",
+            self.summary.total_gkg
+        ));
+        md.push_str(&format!(
+            "- **Average Daily Events**: {:.1}\n",
+            self.summary.avg_daily_events
+        ));
+        md.push_str(&format!(
+            "- **Overall Tone**: {:.2}\n\n",
+            self.summary.overall_tone
+        ));
 
         // Top Categories
         if !self.summary.top_categories.is_empty() {
@@ -299,7 +310,10 @@ impl Report {
                 md.push_str(&format!("- Average per Period: {:.1}\n", trend.avg_count));
                 md.push_str(&format!("- Standard Deviation: {:.1}\n", trend.std_dev));
                 if !trend.anomalies.is_empty() {
-                    md.push_str(&format!("- **Anomalies Detected**: {} periods\n", trend.anomalies.len()));
+                    md.push_str(&format!(
+                        "- **Anomalies Detected**: {} periods\n",
+                        trend.anomalies.len()
+                    ));
                 }
                 md.push_str("\n");
             }
@@ -311,9 +325,14 @@ impl Report {
             md.push_str("| Entity | Type | Count | Avg Tone |\n");
             md.push_str("|--------|------|-------|----------|\n");
             for entity in self.entities.iter().take(15) {
-                let tone = entity.avg_tone.map(|t| format!("{:.2}", t)).unwrap_or_else(|| "-".to_string());
-                md.push_str(&format!("| {} | {:?} | {} | {} |\n",
-                    entity.name, entity.entity_type, entity.count, tone));
+                let tone = entity
+                    .avg_tone
+                    .map(|t| format!("{:.2}", t))
+                    .unwrap_or_else(|| "-".to_string());
+                md.push_str(&format!(
+                    "| {} | {:?} | {} | {} |\n",
+                    entity.name, entity.entity_type, entity.count, tone
+                ));
             }
             md.push_str("\n");
         }
@@ -324,7 +343,10 @@ impl Report {
             for sent in &self.sentiment {
                 md.push_str(&format!("### {}\n\n", sent.topic));
                 md.push_str(&format!("- Overall Tone: {:.2}\n", sent.overall_tone));
-                md.push_str(&format!("- Tone Trend: {:.4} (per period)\n", sent.tone_trend));
+                md.push_str(&format!(
+                    "- Tone Trend: {:.4} (per period)\n",
+                    sent.tone_trend
+                ));
                 md.push_str(&format!("- Records Analyzed: {}\n\n", sent.total_count));
             }
         }

@@ -352,9 +352,9 @@ fn get_global_options_help() -> serde_json::Value {
 // Command handlers - implemented in cli::handlers module
 
 use cli::args::{
-    AnalyticsCommand, ConfigCommand, DataCommand, DaemonCommand, DbCommand,
+    AnalyticsCommand, CompletionsArgs, ConfigCommand, DaemonCommand, DataCommand, DbCommand,
     DocCommand, EnrichArgs, EventsCommand, GeoCommand, GkgCommand, GlobalArgs, SchemaCommand,
-    ServeArgs, SkillCommand, TvAiCommand, TvCommand, CompletionsArgs, Shell,
+    ServeArgs, Shell, SkillCommand, TvAiCommand, TvCommand,
 };
 use cli::handlers;
 

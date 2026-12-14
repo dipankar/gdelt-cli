@@ -1,8 +1,8 @@
 //! Events query command handlers.
 
-use crate::cli::args::{EventsCommand, CodesCommand, GlobalArgs};
+use crate::cli::args::{CodesCommand, EventsCommand, GlobalArgs};
 use crate::cli::output::OutputWriter;
-use crate::db::duckdb::{AnalyticsDb, EventFilters, validation};
+use crate::db::duckdb::{validation, AnalyticsDb, EventFilters};
 use crate::error::{ExitStatus, GdeltError, Result};
 use crate::models::cameo;
 use serde_json::json;
@@ -65,7 +65,9 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
             let db = AnalyticsDb::open()?;
             let output = OutputWriter::new(global);
 
-            let event_id: i64 = args.event_id.parse()
+            let event_id: i64 = args
+                .event_id
+                .parse()
                 .map_err(|_| GdeltError::Validation("Invalid event ID".into()))?;
 
             match db.lookup_event(event_id)? {
@@ -73,9 +75,10 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
                     output.write_value(&event)?;
                     Ok(ExitStatus::Success)
                 }
-                None => {
-                    Err(GdeltError::NotFound(format!("Event {} not found", event_id)))
-                }
+                None => Err(GdeltError::NotFound(format!(
+                    "Event {} not found",
+                    event_id
+                ))),
             }
         }
 
@@ -110,7 +113,7 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
                             "#,
                             args.limit
                         ),
-                        vec![pattern as &dyn duckdb::ToSql]
+                        vec![pattern as &dyn duckdb::ToSql],
                     )
                 } else {
                     (
@@ -129,7 +132,7 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
                             "#,
                             args.limit
                         ),
-                        vec![]
+                        vec![],
                     )
                 }
             } else if let Some(ref pattern) = actor_pattern {
@@ -145,7 +148,7 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
                         "#,
                         args.limit
                     ),
-                    vec![pattern as &dyn duckdb::ToSql]
+                    vec![pattern as &dyn duckdb::ToSql],
                 )
             } else {
                 (
@@ -159,7 +162,7 @@ pub async fn handle_events(cmd: EventsCommand, global: &GlobalArgs) -> Result<Ex
                         "#,
                         args.limit
                     ),
-                    vec![]
+                    vec![],
                 )
             };
 
@@ -288,12 +291,17 @@ async fn handle_codes(cmd: CodesCommand, global: &GlobalArgs) -> Result<ExitStat
         CodesCommand::Search(args) => {
             let results = cameo::search_codes(&args.pattern);
 
-            let codes: Vec<_> = results.iter().map(|c| json!({
-                "code": c.code,
-                "description": c.description,
-                "quad_class": c.quad_class,
-                "goldstein_scale": c.goldstein_scale,
-            })).collect();
+            let codes: Vec<_> = results
+                .iter()
+                .map(|c| {
+                    json!({
+                        "code": c.code,
+                        "description": c.description,
+                        "quad_class": c.quad_class,
+                        "goldstein_scale": c.goldstein_scale,
+                    })
+                })
+                .collect();
 
             output.write_value(&json!({ "results": codes }))?;
             Ok(ExitStatus::Success)
@@ -301,7 +309,8 @@ async fn handle_codes(cmd: CodesCommand, global: &GlobalArgs) -> Result<ExitStat
 
         CodesCommand::Describe(args) => {
             if let Some(code) = cameo::lookup_code(&args.code) {
-                let quad_desc = code.quad_class
+                let quad_desc = code
+                    .quad_class
                     .and_then(|q| cameo::quad_class_description(q))
                     .map(|s| s.to_string());
 
@@ -313,7 +322,9 @@ async fn handle_codes(cmd: CodesCommand, global: &GlobalArgs) -> Result<ExitStat
                     "goldstein_scale": code.goldstein_scale,
                 }))?;
                 Ok(ExitStatus::Success)
-            } else if let Some(actor_desc) = cameo::actor_type_description(&args.code.to_uppercase()) {
+            } else if let Some(actor_desc) =
+                cameo::actor_type_description(&args.code.to_uppercase())
+            {
                 output.write_value(&json!({
                     "type": "actor",
                     "code": args.code.to_uppercase(),
@@ -330,7 +341,10 @@ async fn handle_codes(cmd: CodesCommand, global: &GlobalArgs) -> Result<ExitStat
                 }))?;
                 Ok(ExitStatus::Success)
             } else {
-                Err(GdeltError::NotFound(format!("Code not found: {}", args.code)))
+                Err(GdeltError::NotFound(format!(
+                    "Code not found: {}",
+                    args.code
+                )))
             }
         }
     }

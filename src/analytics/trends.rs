@@ -97,7 +97,11 @@ pub fn analyze_trends(db: &AnalyticsDb, config: &TrendsConfig) -> Result<Vec<Tre
     Ok(results)
 }
 
-fn analyze_topic_trends(db: &AnalyticsDb, topic: &str, config: &TrendsConfig) -> Result<TrendsResult> {
+fn analyze_topic_trends(
+    db: &AnalyticsDb,
+    topic: &str,
+    config: &TrendsConfig,
+) -> Result<TrendsResult> {
     // Build date filter
     let mut conditions = Vec::new();
 
@@ -123,9 +127,13 @@ fn analyze_topic_trends(db: &AnalyticsDb, topic: &str, config: &TrendsConfig) ->
 
     // Build SQL based on granularity
     let time_bucket = match config.granularity {
-        Granularity::Hour => "CAST(sql_date AS VARCHAR) || LPAD(CAST((date_added / 10000) % 100 AS VARCHAR), 2, '0')",
+        Granularity::Hour => {
+            "CAST(sql_date AS VARCHAR) || LPAD(CAST((date_added / 10000) % 100 AS VARCHAR), 2, '0')"
+        }
         Granularity::Day => "CAST(sql_date AS VARCHAR)",
-        Granularity::Week => "CAST(DATE_TRUNC('week', TO_DATE(CAST(sql_date AS VARCHAR), 'YYYYMMDD')) AS VARCHAR)",
+        Granularity::Week => {
+            "CAST(DATE_TRUNC('week', TO_DATE(CAST(sql_date AS VARCHAR), 'YYYYMMDD')) AS VARCHAR)"
+        }
         Granularity::Month => "SUBSTR(CAST(sql_date AS VARCHAR), 1, 6)",
     };
 
@@ -150,15 +158,13 @@ fn analyze_topic_trends(db: &AnalyticsDb, topic: &str, config: &TrendsConfig) ->
     let mut total_count: i64 = 0;
 
     for row in &query_result.rows {
-        let time = row.get(0)
+        let time = row
+            .get(0)
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .to_string();
-        let count = row.get(1)
-            .and_then(|v| v.as_i64())
-            .unwrap_or(0);
-        let avg_tone = row.get(2)
-            .and_then(|v| v.as_f64());
+        let count = row.get(1).and_then(|v| v.as_i64()).unwrap_or(0);
+        let avg_tone = row.get(2).and_then(|v| v.as_f64());
 
         total_count += count;
         points.push(TrendPoint {
@@ -175,9 +181,11 @@ fn analyze_topic_trends(db: &AnalyticsDb, topic: &str, config: &TrendsConfig) ->
     let avg_count = if n > 0.0 { total_count as f64 / n } else { 0.0 };
 
     let variance = if n > 1.0 {
-        points.iter()
+        points
+            .iter()
             .map(|p| (p.count as f64 - avg_count).powi(2))
-            .sum::<f64>() / (n - 1.0)
+            .sum::<f64>()
+            / (n - 1.0)
     } else {
         0.0
     };

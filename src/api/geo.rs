@@ -30,17 +30,18 @@ impl GeoApi {
         let url = self.build_search_url(&params);
         match self.client.get_json(&url).await {
             Ok(response) => Ok(response),
-            Err(crate::error::GdeltError::Api { message, status_code: Some(404) }) => {
-                Err(crate::error::GdeltError::Api {
-                    message: format!(
-                        "GEO API returned 404. The endpoint may be unavailable or deprecated. \
+            Err(crate::error::GdeltError::Api {
+                message,
+                status_code: Some(404),
+            }) => Err(crate::error::GdeltError::Api {
+                message: format!(
+                    "GEO API returned 404. The endpoint may be unavailable or deprecated. \
                         Original error: {}. \
                         Alternative: Use 'gdelt doc search' with location filters.",
-                        message
-                    ),
-                    status_code: Some(404),
-                })
-            }
+                    message
+                ),
+                status_code: Some(404),
+            }),
             Err(e) => Err(e),
         }
     }

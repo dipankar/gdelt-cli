@@ -202,9 +202,9 @@ impl AnalyticsDb {
             .conn
             .query_row("SELECT COUNT(*) FROM gkg", [], |row| row.get(0))?;
 
-        let mentions_count: i64 = self
-            .conn
-            .query_row("SELECT COUNT(*) FROM mentions", [], |row| row.get(0))?;
+        let mentions_count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM mentions", [], |row| row.get(0))?;
 
         let events_date_range = self.get_date_range("events", "sql_date")?;
         let gkg_date_range = self.get_date_range("gkg", "date")?;
@@ -225,8 +225,9 @@ impl AnalyticsDb {
 
     fn get_date_range(&self, table: &str, column: &str) -> Result<Option<(i64, i64)>> {
         let query = format!("SELECT MIN({}), MAX({}) FROM {}", column, column, table);
-        let result: (Option<i64>, Option<i64>) =
-            self.conn.query_row(&query, [], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        let result: (Option<i64>, Option<i64>) = self
+            .conn
+            .query_row(&query, [], |row| Ok((row.get(0)?, row.get(1)?)))?;
 
         match result {
             (Some(min), Some(max)) => Ok(Some((min, max))),
@@ -240,7 +241,11 @@ impl AnalyticsDb {
     }
 
     /// Run a SQL query with parameters (safe from SQL injection)
-    pub fn query_with_params(&self, sql: &str, params: &[&dyn duckdb::ToSql]) -> Result<QueryResult> {
+    pub fn query_with_params(
+        &self,
+        sql: &str,
+        params: &[&dyn duckdb::ToSql],
+    ) -> Result<QueryResult> {
         let mut stmt = self.conn.prepare(sql)?;
 
         let mut rows = Vec::new();
@@ -249,7 +254,8 @@ impl AnalyticsDb {
         // Get column information after query execution
         let column_count = query_rows.as_ref().map(|r| r.column_count()).unwrap_or(0);
         let column_names: Vec<String> = if column_count > 0 {
-            query_rows.as_ref()
+            query_rows
+                .as_ref()
                 .map(|r| r.column_names().iter().map(|s| s.to_string()).collect())
                 .unwrap_or_default()
         } else {
@@ -426,7 +432,10 @@ impl AnalyticsDb {
     }
 
     /// Batch lookup GKG records by multiple URLs
-    pub fn find_gkg_by_urls(&self, urls: &[&str]) -> Result<std::collections::HashMap<String, GkgRecord>> {
+    pub fn find_gkg_by_urls(
+        &self,
+        urls: &[&str],
+    ) -> Result<std::collections::HashMap<String, GkgRecord>> {
         let mut results = std::collections::HashMap::new();
 
         // For small batches, query individually
@@ -564,12 +573,11 @@ fn parse_date_to_int(date_str: &str) -> i32 {
 
 fn parse_pipe_list(s: &Option<String>) -> Vec<String> {
     match s {
-        Some(text) if !text.is_empty() => {
-            text.split('|')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect()
-        }
+        Some(text) if !text.is_empty() => text
+            .split('|')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -689,7 +697,10 @@ pub mod validation {
             )));
         }
         // Only allow alphanumeric, spaces, hyphens, underscores, and dots
-        if !pattern.chars().all(|c| c.is_alphanumeric() || " -_.".contains(c)) {
+        if !pattern
+            .chars()
+            .all(|c| c.is_alphanumeric() || " -_.".contains(c))
+        {
             return Err(GdeltError::Validation(format!(
                 "Invalid pattern '{}': only alphanumeric, spaces, hyphens, underscores, and dots allowed",
                 pattern
@@ -760,7 +771,10 @@ pub mod validation {
             )));
         }
         // Allow letters, numbers, spaces, hyphens, periods, apostrophes, and commas
-        if !name.chars().all(|c| c.is_alphanumeric() || " -.'',".contains(c)) {
+        if !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || " -.'',".contains(c))
+        {
             return Err(GdeltError::Validation(format!(
                 "Invalid entity name '{}': contains disallowed characters",
                 name

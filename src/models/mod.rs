@@ -12,4 +12,3 @@ pub mod event;
 pub mod gkg;
 #[allow(dead_code)]
 pub mod mention;
-

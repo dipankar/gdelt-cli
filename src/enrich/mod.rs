@@ -195,7 +195,11 @@ impl ArticleFetcher {
     }
 
     /// Fetch multiple articles with concurrency limit
-    pub async fn fetch_batch(&self, urls: &[&str], concurrency: usize) -> Vec<Result<ArticleContent>> {
+    pub async fn fetch_batch(
+        &self,
+        urls: &[&str],
+        concurrency: usize,
+    ) -> Vec<Result<ArticleContent>> {
         use futures::stream::{self, StreamExt};
 
         stream::iter(urls.iter())
@@ -347,7 +351,7 @@ impl EnrichmentService {
                 }
             } else {
                 return Err(GdeltError::Config(
-                    "Article fetcher not configured. Use EnrichmentService::with_fetcher()".into()
+                    "Article fetcher not configured. Use EnrichmentService::with_fetcher()".into(),
                 ));
             }
         } else {
@@ -384,8 +388,14 @@ impl EnrichmentService {
         let gkg_results = self.gkg_lookup.lookup_batch(&urls).unwrap_or_default();
 
         stats.gkg_found = gkg_results.len();
-        stats.gkg_local = gkg_results.values().filter(|g| g.source == GkgSource::Local).count();
-        stats.gkg_api = gkg_results.values().filter(|g| g.source == GkgSource::Api).count();
+        stats.gkg_local = gkg_results
+            .values()
+            .filter(|g| g.source == GkgSource::Local)
+            .count();
+        stats.gkg_api = gkg_results
+            .values()
+            .filter(|g| g.source == GkgSource::Api)
+            .count();
 
         // Enrich articles
         let enriched: Vec<EnrichedArticle> = if fetch_text && self.article_fetcher.is_some() {

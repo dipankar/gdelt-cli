@@ -16,7 +16,8 @@ pub mod endpoints {
 
     // Data download URLs
     pub const MASTER_FILE_LIST: &str = "http://data.gdeltproject.org/gdeltv2/masterfilelist.txt";
-    pub const MASTER_FILE_LIST_TRANSLATION: &str = "http://data.gdeltproject.org/gdeltv2/masterfilelist-translation.txt";
+    pub const MASTER_FILE_LIST_TRANSLATION: &str =
+        "http://data.gdeltproject.org/gdeltv2/masterfilelist-translation.txt";
     pub const LAST_UPDATE: &str = "http://data.gdeltproject.org/gdeltv2/lastupdate.txt";
 }
 
@@ -241,9 +242,14 @@ impl GdeltClient {
                         Self::countdown(wait, rate_limit_waits).await;
                         continue;
                     }
-                    if attempt < self.config.retries && retry_after <= MAX_AUTO_RATE_LIMIT_WAIT_SECS {
+                    if attempt < self.config.retries && retry_after <= MAX_AUTO_RATE_LIMIT_WAIT_SECS
+                    {
                         attempt += 1;
-                        let backoff = backoff_delay(attempt, self.config.backoff_base, self.config.backoff_max);
+                        let backoff = backoff_delay(
+                            attempt,
+                            self.config.backoff_base,
+                            self.config.backoff_max,
+                        );
                         let wait = Duration::from_secs(retry_after).max(backoff);
                         warn!(
                             "Rate limited by GDELT; retrying in {:.1}s (attempt {}/{})",
@@ -254,16 +260,20 @@ impl GdeltClient {
                         tokio::time::sleep(wait).await;
                         continue;
                     }
-                    return Err(GdeltError::RateLimited { retry_after_secs: retry_after });
+                    return Err(GdeltError::RateLimited {
+                        retry_after_secs: retry_after,
+                    });
                 }
                 AttemptError::Retry(e, delay) => {
                     if attempt >= self.config.retries {
                         return Err(e);
                     }
                     attempt += 1;
-                    let backoff = backoff_delay(attempt, self.config.backoff_base, self.config.backoff_max);
+                    let backoff =
+                        backoff_delay(attempt, self.config.backoff_base, self.config.backoff_max);
                     // Honour Retry-After on 5xx, but never wait longer than backoff_max.
-                    let wait = delay.map_or(backoff, |d| d.min(self.config.backoff_max).max(backoff));
+                    let wait =
+                        delay.map_or(backoff, |d| d.min(self.config.backoff_max).max(backoff));
                     warn!(
                         "{}; retrying in {:.1}s (attempt {}/{})",
                         e,
@@ -386,15 +396,27 @@ impl Default for GdeltClient {
 
 /// Turn a GDELT API response body into `T`, mapping GDELT's plain-text and
 /// HTML error pages to API errors instead of opaque JSON parse failures.
-pub(crate) fn parse_json_body<T: serde::de::DeserializeOwned>(body: &[u8], content_type: &str) -> Result<T> {
+pub(crate) fn parse_json_body<T: serde::de::DeserializeOwned>(
+    body: &[u8],
+    content_type: &str,
+) -> Result<T> {
     let text = String::from_utf8_lossy(body);
     let trimmed = text.trim();
 
     // If response is HTML, it's likely an error page
-    let lower_head: String = trimmed.chars().take(16).collect::<String>().to_ascii_lowercase();
-    if content_type.contains("text/html") || lower_head.starts_with("<!doctype") || lower_head.starts_with("<html") {
+    let lower_head: String = trimmed
+        .chars()
+        .take(16)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if content_type.contains("text/html")
+        || lower_head.starts_with("<!doctype")
+        || lower_head.starts_with("<html")
+    {
         return Err(GdeltError::Api {
-            message: "API returned HTML instead of JSON. The endpoint may be unavailable or deprecated.".to_string(),
+            message:
+                "API returned HTML instead of JSON. The endpoint may be unavailable or deprecated."
+                    .to_string(),
             status_code: None,
         });
     }
@@ -448,7 +470,11 @@ mod tests {
     fn retry_after_parses_seconds_and_http_dates() {
         assert_eq!(parse_retry_after("17"), Some(17));
         assert_eq!(parse_retry_after(" 3 "), Some(3));
-        assert_eq!(parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT"), Some(0), "past dates mean now");
+        assert_eq!(
+            parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT"),
+            Some(0),
+            "past dates mean now"
+        );
         let future = (chrono::Utc::now() + chrono::Duration::seconds(90)).to_rfc2822();
         let secs = parse_retry_after(&future).unwrap();
         assert!((85..=90).contains(&secs), "got {secs}");
@@ -461,9 +487,15 @@ mod tests {
         let max = Duration::from_millis(1000);
         for _ in 0..50 {
             let d1 = backoff_delay(1, base, max);
-            assert!(d1 >= Duration::from_millis(50) && d1 <= Duration::from_millis(100), "{d1:?}");
+            assert!(
+                d1 >= Duration::from_millis(50) && d1 <= Duration::from_millis(100),
+                "{d1:?}"
+            );
             let d3 = backoff_delay(3, base, max);
-            assert!(d3 >= Duration::from_millis(200) && d3 <= Duration::from_millis(400), "{d3:?}");
+            assert!(
+                d3 >= Duration::from_millis(200) && d3 <= Duration::from_millis(400),
+                "{d3:?}"
+            );
             let d10 = backoff_delay(10, base, max);
             assert!(d10 >= Duration::from_millis(500) && d10 <= max, "{d10:?}");
         }
@@ -476,13 +508,18 @@ mod tests {
             assert!(is_retryable_status(StatusCode::from_u16(s).unwrap()), "{s}");
         }
         for s in [400u16, 401, 403, 404, 501] {
-            assert!(!is_retryable_status(StatusCode::from_u16(s).unwrap()), "{s}");
+            assert!(
+                !is_retryable_status(StatusCode::from_u16(s).unwrap()),
+                "{s}"
+            );
         }
     }
 
     #[test]
     fn detects_gdelt_rate_limit_text() {
-        assert!(is_rate_limit_body(b"Please limit requests to one every 5 seconds."));
+        assert!(is_rate_limit_body(
+            b"Please limit requests to one every 5 seconds."
+        ));
         assert!(!is_rate_limit_body(b"{\"articles\": []}"));
         assert!(!is_rate_limit_body(&vec![b'P'; 4096]));
     }

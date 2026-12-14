@@ -1510,8 +1510,17 @@ mod tests {
     #[test]
     fn global_flags_reach_client_config() {
         let cli = Cli::try_parse_from([
-            "gdelt", "doc", "search", "x", "--timeout", "7", "--retries", "5",
-            "--wait-on-rate-limit", "--max-rate-limit-wait", "30",
+            "gdelt",
+            "doc",
+            "search",
+            "x",
+            "--timeout",
+            "7",
+            "--retries",
+            "5",
+            "--wait-on-rate-limit",
+            "--max-rate-limit-wait",
+            "30",
         ])
         .unwrap();
         let cfg = cli.global.client_config();

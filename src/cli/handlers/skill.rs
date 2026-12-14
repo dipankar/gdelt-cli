@@ -3,8 +3,8 @@
 use crate::cli::args::{GlobalArgs, SkillCommand, SkillInstallArgs};
 use crate::cli::output::OutputWriter;
 use crate::error::{ExitStatus, Result};
-use crate::skill::{install_skill, uninstall_skill, update_skill};
 use crate::skill::installer::get_skill_status;
+use crate::skill::{install_skill, uninstall_skill, update_skill};
 
 /// Handle skill commands
 pub async fn handle_skill(cmd: SkillCommand, global: &GlobalArgs) -> Result<ExitStatus> {
@@ -76,8 +76,14 @@ async fn handle_status(global: &GlobalArgs) -> Result<ExitStatus> {
     if !global.quiet {
         if status.installed {
             eprintln!("GDELT skill is installed");
-            eprintln!("  Location: {}", status.location.as_deref().unwrap_or("unknown"));
-            eprintln!("  Version: {}", status.version.as_deref().unwrap_or("unknown"));
+            eprintln!(
+                "  Location: {}",
+                status.location.as_deref().unwrap_or("unknown")
+            );
+            eprintln!(
+                "  Version: {}",
+                status.version.as_deref().unwrap_or("unknown")
+            );
             if status.is_project_local {
                 eprintln!("  Type: Project-local");
             } else {

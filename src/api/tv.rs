@@ -31,7 +31,8 @@ impl TvApi {
             return Err(crate::error::GdeltError::Validation(
                 "TV search requires a station parameter. Use --station to specify one \
                 (e.g., --station CNN, --station FOXNEWS, --station MSNBC). \
-                Run 'gdelt tv stations' to see available stations.".to_string()
+                Run 'gdelt tv stations' to see available stations."
+                    .to_string(),
             ));
         }
         let url = self.build_search_url(&params);
@@ -113,10 +114,7 @@ impl TvApi {
     }
 
     fn build_stations_url(&self, params: &TvStationsParams) -> String {
-        let mut query_params = vec![
-            ("mode", "StationList"),
-            ("format", "json"),
-        ];
+        let mut query_params = vec![("mode", "StationList"), ("format", "json")];
 
         if let Some(ref country) = params.country {
             query_params.push(("country", country));

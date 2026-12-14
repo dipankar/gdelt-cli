@@ -1,7 +1,7 @@
 //! Data download and sync command handlers.
 
 use crate::api::client::GdeltClient;
-use crate::cli::args::{DataCommand, DownloadCommand, GlobalArgs, DataType};
+use crate::cli::args::{DataCommand, DataType, DownloadCommand, GlobalArgs};
 use crate::cli::output::OutputWriter;
 use crate::data::downloader::{DownloadResult, Downloader};
 use crate::data::masterfile::{FileType, MasterFileList};
@@ -31,7 +31,9 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
     let (file_type, start, end, parallel) = match cmd {
         DownloadCommand::Events(args) => (FileType::Events, args.start, args.end, args.parallel),
         DownloadCommand::Gkg(args) => (FileType::Gkg, args.start, args.end, args.parallel),
-        DownloadCommand::Mentions(args) => (FileType::Mentions, args.start, args.end, args.parallel),
+        DownloadCommand::Mentions(args) => {
+            (FileType::Mentions, args.start, args.end, args.parallel)
+        }
     };
 
     let start_date = parse_date_arg("start", start.as_ref())?;
@@ -41,8 +43,8 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
         let list = MasterFileList::fetch(&client, false).await?;
         let files = list.filter_by_type(file_type);
 
-
-        let filtered: Vec<_> = files.iter()
+        let filtered: Vec<_> = files
+            .iter()
             .filter(|f| {
                 if let Some(dt) = f.datetime {
                     let date = dt.date();
@@ -73,7 +75,8 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
 
     // Filter files
 
-    let files: Vec<_> = list.filter_by_type(file_type)
+    let files: Vec<_> = list
+        .filter_by_type(file_type)
         .into_iter()
         .filter(|f| {
             if let Some(dt) = f.datetime {
@@ -107,7 +110,9 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
     };
 
     // Download files
-    let results = downloader.download_files(&files, &cache, mp.as_ref()).await?;
+    let results = downloader
+        .download_files(&files, &cache, mp.as_ref())
+        .await?;
 
     let successful = results.iter().filter(|r| r.success).count();
     let failed = results.iter().filter(|r| !r.success).count();
@@ -125,16 +130,21 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
     Ok(download_exit_status(successful, failed))
 }
 
-async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>, global: &GlobalArgs) -> Result<ExitStatus> {
+async fn handle_sync(
+    data_type: Option<DataType>,
+    quick: bool,
+    days: Option<u32>,
+    global: &GlobalArgs,
+) -> Result<ExitStatus> {
     let client = GdeltClient::with_config(global.client_config())?;
     let cache = CacheDb::open()?;
     let output = OutputWriter::new(global);
 
     // Calculate date range based on quick/days options
     let days_to_sync = if quick {
-        1  // Quick sync: last 24 hours
+        1 // Quick sync: last 24 hours
     } else {
-        days.unwrap_or(0)  // 0 means sync all available (via latest endpoint)
+        days.unwrap_or(0) // 0 means sync all available (via latest endpoint)
     };
 
     let file_types: Vec<FileType> = match data_type {
@@ -157,7 +167,8 @@ async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>
         let cutoff = chrono::Utc::now() - chrono::Duration::days(days_to_sync as i64);
         let cutoff_date = cutoff.date_naive();
 
-        list.entries.iter()
+        list.entries
+            .iter()
             .filter(|f| file_types.contains(&f.file_type))
             .filter(|f| {
                 if let Some(dt) = f.datetime {
@@ -171,7 +182,8 @@ async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>
     } else {
         // Get only the latest files (default behavior)
         let list = MasterFileList::fetch_latest(&client).await?;
-        list.entries.iter()
+        list.entries
+            .iter()
             .filter(|f| file_types.contains(&f.file_type))
             .cloned()
             .collect()
@@ -210,7 +222,9 @@ async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>
         None
     };
 
-    let results = downloader.download_files(&files, &cache, mp.as_ref()).await?;
+    let results = downloader
+        .download_files(&files, &cache, mp.as_ref())
+        .await?;
 
     let successful = results.iter().filter(|r| r.success).count();
     let failed = results.iter().filter(|r| !r.success).count();
@@ -259,7 +273,10 @@ fn parse_date_arg(name: &str, value: Option<&String>) -> Result<Option<NaiveDate
     value
         .map(|s| {
             NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| {
-                GdeltError::Validation(format!("--{} must be a date in YYYY-MM-DD format, got '{}'", name, s))
+                GdeltError::Validation(format!(
+                    "--{} must be a date in YYYY-MM-DD format, got '{}'",
+                    name, s
+                ))
             })
         })
         .transpose()
@@ -309,12 +326,15 @@ async fn handle_list(data_type: Option<DataType>, global: &GlobalArgs) -> Result
     Ok(ExitStatus::Success)
 }
 
-async fn handle_delete(args: crate::cli::args::DataDeleteArgs, global: &GlobalArgs) -> Result<ExitStatus> {
+async fn handle_delete(
+    args: crate::cli::args::DataDeleteArgs,
+    global: &GlobalArgs,
+) -> Result<ExitStatus> {
     let output = OutputWriter::new(global);
 
     if !global.yes && !global.dry_run {
         return Err(GdeltError::Validation(
-            "Use --yes to confirm deletion or --dry-run to preview".into()
+            "Use --yes to confirm deletion or --dry-run to preview".into(),
         ));
     }
 
@@ -361,7 +381,9 @@ mod tests {
 
     #[test]
     fn malformed_dates_are_rejected() {
-        assert!(parse_date_arg("start", Some(&"2024-01-15".to_string())).unwrap().is_some());
+        assert!(parse_date_arg("start", Some(&"2024-01-15".to_string()))
+            .unwrap()
+            .is_some());
         assert!(parse_date_arg("start", None).unwrap().is_none());
         let err = parse_date_arg("start", Some(&"15/01/2024".to_string())).unwrap_err();
         assert_eq!(err.exit_status(), ExitStatus::ValidationError);

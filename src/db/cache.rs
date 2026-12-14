@@ -153,7 +153,13 @@ impl CacheDb {
     }
 
     /// Store API response in cache
-    pub fn put_cached(&self, url: &str, body: &str, content_type: Option<&str>, ttl_secs: i64) -> Result<()> {
+    pub fn put_cached(
+        &self,
+        url: &str,
+        body: &str,
+        content_type: Option<&str>,
+        ttl_secs: i64,
+    ) -> Result<()> {
         let cache_key = Self::make_cache_key(url);
         let now = Utc::now();
         let expires_at = now + Duration::seconds(ttl_secs);
@@ -362,9 +368,9 @@ impl CacheDb {
 
     /// Get cache statistics
     pub fn stats(&self) -> Result<CacheStats> {
-        let api_cache_count: i64 = self
-            .conn
-            .query_row("SELECT COUNT(*) FROM api_cache", [], |row| row.get(0))?;
+        let api_cache_count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM api_cache", [], |row| row.get(0))?;
 
         let api_cache_size: i64 = self.conn.query_row(
             "SELECT COALESCE(SUM(LENGTH(response_body)), 0) FROM api_cache",
@@ -372,9 +378,9 @@ impl CacheDb {
             |row| row.get(0),
         )?;
 
-        let downloads_count: i64 = self
-            .conn
-            .query_row("SELECT COUNT(*) FROM downloads", [], |row| row.get(0))?;
+        let downloads_count: i64 =
+            self.conn
+                .query_row("SELECT COUNT(*) FROM downloads", [], |row| row.get(0))?;
 
         let file_size = std::fs::metadata(&self.db_path)
             .map(|m| m.len())
@@ -479,9 +485,10 @@ impl CacheDb {
     /// Clear expired article cache entries
     pub fn prune_article_cache(&self) -> Result<u64> {
         let now = Utc::now().timestamp();
-        let count = self
-            .conn
-            .execute("DELETE FROM article_cache WHERE expires_at < ?", params![now])?;
+        let count = self.conn.execute(
+            "DELETE FROM article_cache WHERE expires_at < ?",
+            params![now],
+        )?;
         Ok(count as u64)
     }
 

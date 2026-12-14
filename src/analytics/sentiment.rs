@@ -101,16 +101,23 @@ fn build_date_conditions(config: &SentimentConfig) -> Vec<String> {
     conditions
 }
 
-fn analyze_sentiment_over_time(db: &AnalyticsDb, config: &SentimentConfig) -> Result<SentimentResult> {
+fn analyze_sentiment_over_time(
+    db: &AnalyticsDb,
+    config: &SentimentConfig,
+) -> Result<SentimentResult> {
     let mut conditions = build_date_conditions(config);
     conditions.push(build_topic_filter(&config.topic));
 
     let where_clause = format!("WHERE {}", conditions.join(" AND "));
 
     let time_bucket = match config.granularity {
-        super::trends::Granularity::Hour => "CAST(sql_date AS VARCHAR) || LPAD(CAST((date_added / 10000) % 100 AS VARCHAR), 2, '0')",
+        super::trends::Granularity::Hour => {
+            "CAST(sql_date AS VARCHAR) || LPAD(CAST((date_added / 10000) % 100 AS VARCHAR), 2, '0')"
+        }
         super::trends::Granularity::Day => "CAST(sql_date AS VARCHAR)",
-        super::trends::Granularity::Week => "CAST(DATE_TRUNC('week', TO_DATE(CAST(sql_date AS VARCHAR), 'YYYYMMDD')) AS VARCHAR)",
+        super::trends::Granularity::Week => {
+            "CAST(DATE_TRUNC('week', TO_DATE(CAST(sql_date AS VARCHAR), 'YYYYMMDD')) AS VARCHAR)"
+        }
         super::trends::Granularity::Month => "SUBSTR(CAST(sql_date AS VARCHAR), 1, 6)",
     };
 
@@ -135,7 +142,11 @@ fn analyze_sentiment_over_time(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     let mut total_count: i64 = 0;
 
     for row in &query_result.rows {
-        let dimension = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let dimension = row
+            .get(0)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         let avg_tone = row.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
         let count = row.get(2).and_then(|v| v.as_i64()).unwrap_or(0);
 
@@ -170,7 +181,10 @@ fn analyze_sentiment_over_time(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     })
 }
 
-fn analyze_sentiment_by_region(db: &AnalyticsDb, config: &SentimentConfig) -> Result<SentimentResult> {
+fn analyze_sentiment_by_region(
+    db: &AnalyticsDb,
+    config: &SentimentConfig,
+) -> Result<SentimentResult> {
     let mut conditions = build_date_conditions(config);
     conditions.push(build_topic_filter(&config.topic));
     conditions.push("action_geo_country_code IS NOT NULL".to_string());
@@ -199,7 +213,11 @@ fn analyze_sentiment_by_region(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     let mut total_count: i64 = 0;
 
     for row in &query_result.rows {
-        let dimension = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let dimension = row
+            .get(0)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         let avg_tone = row.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
         let count = row.get(2).and_then(|v| v.as_i64()).unwrap_or(0);
 
@@ -231,7 +249,10 @@ fn analyze_sentiment_by_region(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     })
 }
 
-fn analyze_sentiment_by_source(db: &AnalyticsDb, config: &SentimentConfig) -> Result<SentimentResult> {
+fn analyze_sentiment_by_source(
+    db: &AnalyticsDb,
+    config: &SentimentConfig,
+) -> Result<SentimentResult> {
     // Use GKG for source analysis
     let sql = r#"
         SELECT
@@ -254,7 +275,11 @@ fn analyze_sentiment_by_source(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     let mut total_count: i64 = 0;
 
     for row in &query_result.rows {
-        let dimension = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let dimension = row
+            .get(0)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         let avg_tone = row.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
         let positive_score = row.get(2).and_then(|v| v.as_f64());
         let negative_score = row.get(3).and_then(|v| v.as_f64());
@@ -293,7 +318,10 @@ fn analyze_sentiment_by_source(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     })
 }
 
-fn analyze_sentiment_by_entity(db: &AnalyticsDb, config: &SentimentConfig) -> Result<SentimentResult> {
+fn analyze_sentiment_by_entity(
+    db: &AnalyticsDb,
+    config: &SentimentConfig,
+) -> Result<SentimentResult> {
     let mut conditions = build_date_conditions(config);
     conditions.push(build_topic_filter(&config.topic));
 
@@ -323,7 +351,11 @@ fn analyze_sentiment_by_entity(db: &AnalyticsDb, config: &SentimentConfig) -> Re
     let mut total_count: i64 = 0;
 
     for row in &query_result.rows {
-        let dimension = row.get(0).and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let dimension = row
+            .get(0)
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
         let avg_tone = row.get(1).and_then(|v| v.as_f64()).unwrap_or(0.0);
         let count = row.get(2).and_then(|v| v.as_i64()).unwrap_or(0);
 
@@ -365,7 +397,11 @@ fn calculate_tone_trend(points: &[SentimentPoint]) -> f64 {
     // Simple linear regression
     let sum_x: f64 = (0..points.len()).map(|i| i as f64).sum();
     let sum_y: f64 = points.iter().map(|p| p.avg_tone).sum();
-    let sum_xy: f64 = points.iter().enumerate().map(|(i, p)| i as f64 * p.avg_tone).sum();
+    let sum_xy: f64 = points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| i as f64 * p.avg_tone)
+        .sum();
     let sum_xx: f64 = (0..points.len()).map(|i| (i as f64).powi(2)).sum();
 
     let slope = (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x.powi(2));

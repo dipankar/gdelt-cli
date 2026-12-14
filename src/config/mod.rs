@@ -42,12 +42,10 @@ pub fn load_config(path: Option<PathBuf>) -> Result<Config> {
 
     let config = if let Some(path) = config_path {
         if path.exists() {
-            let contents = std::fs::read_to_string(&path).map_err(|e| {
-                GdeltError::Config(format!("Failed to read config file: {e}"))
-            })?;
-            toml::from_str(&contents).map_err(|e| {
-                GdeltError::Config(format!("Failed to parse config file: {e}"))
-            })?
+            let contents = std::fs::read_to_string(&path)
+                .map_err(|e| GdeltError::Config(format!("Failed to read config file: {e}")))?;
+            toml::from_str(&contents)
+                .map_err(|e| GdeltError::Config(format!("Failed to parse config file: {e}")))?
         } else {
             Config::default()
         }

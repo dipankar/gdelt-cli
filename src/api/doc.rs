@@ -267,7 +267,9 @@ pub struct DocTimelineResponse {
     pub timeline: Vec<TimelineEntry>,
 }
 
-fn deserialize_timeline<'de, D>(deserializer: D) -> std::result::Result<Vec<TimelineEntry>, D::Error>
+fn deserialize_timeline<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<TimelineEntry>, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

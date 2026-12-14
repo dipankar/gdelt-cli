@@ -193,19 +193,25 @@ impl GkgRecord {
     /// Check if record mentions a specific theme
     pub fn has_theme(&self, theme: &str) -> bool {
         let theme_upper = theme.to_uppercase();
-        self.themes.iter().any(|t| t.to_uppercase().contains(&theme_upper))
+        self.themes
+            .iter()
+            .any(|t| t.to_uppercase().contains(&theme_upper))
     }
 
     /// Check if record mentions a specific person
     pub fn has_person(&self, person: &str) -> bool {
         let person_lower = person.to_lowercase();
-        self.persons.iter().any(|p| p.to_lowercase().contains(&person_lower))
+        self.persons
+            .iter()
+            .any(|p| p.to_lowercase().contains(&person_lower))
     }
 
     /// Check if record mentions a specific organization
     pub fn has_organization(&self, org: &str) -> bool {
         let org_lower = org.to_lowercase();
-        self.organizations.iter().any(|o| o.to_lowercase().contains(&org_lower))
+        self.organizations
+            .iter()
+            .any(|o| o.to_lowercase().contains(&org_lower))
     }
 }
 
@@ -269,11 +275,31 @@ fn non_empty(s: &str) -> Option<String> {
 
 /// Column names for GKG export
 pub const GKG_COLUMNS: &[&str] = &[
-    "GKGRECORDID", "DATE", "SourceCollectionIdentifier", "SourceCommonName",
-    "DocumentIdentifier", "Counts", "V2Counts", "Themes", "V2EnhancedThemes",
-    "Locations", "V2EnhancedLocations", "Persons", "V2EnhancedPersons",
-    "Organizations", "V2EnhancedOrganizations", "V2Tone", "V2EnhancedDates",
-    "V2GCAM", "V2SharingImage", "V2RelatedImages", "V2SocialImageEmbeds",
-    "V2SocialVideoEmbeds", "V2Quotations", "V2AllNames", "V2Amounts",
-    "V2TranslationInfo", "V2ExtrasXML"
+    "GKGRECORDID",
+    "DATE",
+    "SourceCollectionIdentifier",
+    "SourceCommonName",
+    "DocumentIdentifier",
+    "Counts",
+    "V2Counts",
+    "Themes",
+    "V2EnhancedThemes",
+    "Locations",
+    "V2EnhancedLocations",
+    "Persons",
+    "V2EnhancedPersons",
+    "Organizations",
+    "V2EnhancedOrganizations",
+    "V2Tone",
+    "V2EnhancedDates",
+    "V2GCAM",
+    "V2SharingImage",
+    "V2RelatedImages",
+    "V2SocialImageEmbeds",
+    "V2SocialVideoEmbeds",
+    "V2Quotations",
+    "V2AllNames",
+    "V2Amounts",
+    "V2TranslationInfo",
+    "V2ExtrasXML",
 ];
