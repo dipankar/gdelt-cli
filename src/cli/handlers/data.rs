@@ -3,7 +3,7 @@
 use crate::api::client::GdeltClient;
 use crate::cli::args::{DataCommand, DownloadCommand, GlobalArgs, DataType};
 use crate::cli::output::OutputWriter;
-use crate::data::downloader::Downloader;
+use crate::data::downloader::{DownloadResult, Downloader};
 use crate::data::masterfile::{FileType, MasterFileList};
 use crate::db::cache::CacheDb;
 use crate::db::duckdb::AnalyticsDb;
@@ -11,7 +11,6 @@ use crate::error::{ExitStatus, GdeltError, Result};
 use chrono::NaiveDate;
 use indicatif::MultiProgress;
 use serde_json::json;
-use std::time::Duration;
 
 /// Handle data commands
 pub async fn handle_data(cmd: DataCommand, global: &GlobalArgs) -> Result<ExitStatus> {
@@ -25,7 +24,7 @@ pub async fn handle_data(cmd: DataCommand, global: &GlobalArgs) -> Result<ExitSt
 }
 
 async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let cache = CacheDb::open()?;
     let output = OutputWriter::new(global);
 
@@ -35,12 +34,13 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
         DownloadCommand::Mentions(args) => (FileType::Mentions, args.start, args.end, args.parallel),
     };
 
+    let start_date = parse_date_arg("start", start.as_ref())?;
+    let end_date = parse_date_arg("end", end.as_ref())?;
+
     if global.dry_run {
         let list = MasterFileList::fetch(&client, false).await?;
         let files = list.filter_by_type(file_type);
 
-        let start_date = start.as_ref().and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
-        let end_date = end.as_ref().and_then(|e| NaiveDate::parse_from_str(e, "%Y-%m-%d").ok());
 
         let filtered: Vec<_> = files.iter()
             .filter(|f| {
@@ -72,8 +72,6 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
     let list = MasterFileList::fetch(&client, false).await?;
 
     // Filter files
-    let start_date = start.as_ref().and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok());
-    let end_date = end.as_ref().and_then(|e| NaiveDate::parse_from_str(e, "%Y-%m-%d").ok());
 
     let files: Vec<_> = list.filter_by_type(file_type)
         .into_iter()
@@ -121,13 +119,14 @@ async fn handle_download(cmd: DownloadCommand, global: &GlobalArgs) -> Result<Ex
         "downloaded": successful,
         "failed": failed,
         "total_size_bytes": total_size,
+        "errors": failure_details(&results),
     }))?;
 
-    Ok(ExitStatus::Success)
+    Ok(download_exit_status(successful, failed))
 }
 
 async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>, global: &GlobalArgs) -> Result<ExitStatus> {
-    let client = GdeltClient::with_timeout(Duration::from_secs(global.timeout))?;
+    let client = GdeltClient::with_config(global.client_config())?;
     let cache = CacheDb::open()?;
     let output = OutputWriter::new(global);
 
@@ -223,9 +222,47 @@ async fn handle_sync(data_type: Option<DataType>, quick: bool, days: Option<u32>
         "files_downloaded": successful,
         "files_failed": failed,
         "total_size_bytes": total_size,
+        "errors": failure_details(&results),
     }))?;
 
-    Ok(ExitStatus::Success)
+    Ok(download_exit_status(successful, failed))
+}
+
+/// Exit status for a batch of downloads: 0 if all succeeded,
+/// PARTIAL_SUCCESS (100) if some failed, DOWNLOAD_ERROR (60) if all failed.
+pub(crate) fn download_exit_status(successful: usize, failed: usize) -> ExitStatus {
+    match (successful, failed) {
+        (_, 0) => ExitStatus::Success,
+        (0, _) => ExitStatus::DownloadError,
+        _ => ExitStatus::PartialSuccess,
+    }
+}
+
+/// Per-file failure details for the command output (`file`, `url`, `error`).
+fn failure_details(results: &[DownloadResult]) -> Vec<serde_json::Value> {
+    results
+        .iter()
+        .filter(|r| !r.success)
+        .map(|r| {
+            json!({
+                "file": r.file_id,
+                "url": r.url,
+                "error": r.error.clone().unwrap_or_else(|| "unknown error".to_string()),
+            })
+        })
+        .collect()
+}
+
+/// Parse an optional `YYYY-MM-DD` date argument, rejecting malformed input
+/// instead of silently ignoring the filter.
+fn parse_date_arg(name: &str, value: Option<&String>) -> Result<Option<NaiveDate>> {
+    value
+        .map(|s| {
+            NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| {
+                GdeltError::Validation(format!("--{} must be a date in YYYY-MM-DD format, got '{}'", name, s))
+            })
+        })
+        .transpose()
 }
 
 async fn handle_status(detailed: bool, global: &GlobalArgs) -> Result<ExitStatus> {
@@ -308,4 +345,25 @@ async fn handle_delete(args: crate::cli::args::DataDeleteArgs, global: &GlobalAr
     }))?;
 
     Ok(ExitStatus::Success)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_exit_status_reflects_partial_failure() {
+        assert_eq!(download_exit_status(5, 0), ExitStatus::Success);
+        assert_eq!(download_exit_status(0, 0), ExitStatus::Success);
+        assert_eq!(download_exit_status(3, 2), ExitStatus::PartialSuccess);
+        assert_eq!(download_exit_status(0, 2), ExitStatus::DownloadError);
+    }
+
+    #[test]
+    fn malformed_dates_are_rejected() {
+        assert!(parse_date_arg("start", Some(&"2024-01-15".to_string())).unwrap().is_some());
+        assert!(parse_date_arg("start", None).unwrap().is_none());
+        let err = parse_date_arg("start", Some(&"15/01/2024".to_string())).unwrap_err();
+        assert_eq!(err.exit_status(), ExitStatus::ValidationError);
+    }
 }
