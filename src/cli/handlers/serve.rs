@@ -6,6 +6,7 @@ use crate::error::{ExitStatus, Result};
 /// Handle the serve command
 #[cfg(feature = "mcp")]
 pub async fn handle_serve(args: ServeArgs, _global: &GlobalArgs) -> Result<ExitStatus> {
+    use crate::cli::args::Transport as ArgTransport;
     use crate::mcp::server::{start_mcp_server, Transport};
 
     let transport = match args.transport {

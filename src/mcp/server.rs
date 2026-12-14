@@ -10,21 +10,21 @@ use crate::db::AnalyticsDb;
 use crate::error::{GdeltError, Result};
 use serde_json::Value;
 use std::io::{BufRead, Write};
-use tracing::{debug, error, info};
+use tracing::{debug, info};
 
 use super::tools::*;
 
 /// Start the MCP server with the specified transport
-pub async fn start_mcp_server(transport: Transport, host: &str, port: u16) -> Result<()> {
+pub async fn start_mcp_server(transport: Transport, _host: &str, _port: u16) -> Result<()> {
     info!("Starting MCP server with {:?} transport", transport);
 
     match transport {
         Transport::Stdio => run_stdio_server().await,
         Transport::Sse | Transport::Http => {
             // HTTP/SSE transport would require hyper/axum
-            Err(GdeltError::Other(format!(
-                "HTTP/SSE transport not yet implemented. Use stdio transport."
-            )))
+            Err(GdeltError::Other(
+                "HTTP/SSE transport not yet implemented. Use stdio transport.".to_string(),
+            ))
         }
     }
 }
@@ -45,7 +45,7 @@ async fn run_stdio_server() -> Result<()> {
     info!("MCP server listening on stdio");
 
     for line in stdin.lock().lines() {
-        let line = line.map_err(|e| GdeltError::Io(e))?;
+        let line = line.map_err(GdeltError::Io)?;
 
         if line.is_empty() {
             continue;
