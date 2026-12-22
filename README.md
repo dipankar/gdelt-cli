@@ -153,6 +153,12 @@ Set `GDELT_CONFIG` (or `--config`) to use a different config file.
 
 Full documentation (command reference, guides, CAMEO codes, configuration options) is in [`documentation/docs/`](documentation/docs/). Preview it locally with `mkdocs serve` from the `documentation/` directory.
 
+## Releasing
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a new `## [X.Y.Z] - YYYY-MM-DD` section, and update `documentation/docs/appendix/changelog.md` to match.
+2. Tag the release and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The release workflow builds the binaries and creates a draft GitHub Release whose notes include that CHANGELOG section; review and publish the draft. If the section is missing, the release job fails.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
