@@ -216,6 +216,81 @@ async fn long_multibyte_error_text_does_not_panic() {
 }
 
 #[tokio::test]
+async fn download_can_outlast_the_api_timeout() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_delay(Duration::from_millis(450))
+                .set_body_bytes(b"file".to_vec()),
+        )
+        .mount(&server)
+        .await;
+
+    let client = GdeltClient::with_config(ClientConfig {
+        timeout: Duration::from_millis(150),
+        retries: 0,
+        ..Default::default()
+    })
+    .unwrap();
+    let err = client.get_text(&server.uri()).await.unwrap_err();
+    assert_eq!(err.exit_status(), ExitStatus::Timeout);
+    assert_eq!(client.download_file(&server.uri()).await.unwrap(), "file");
+    assert_eq!(request_count(&server).await, 2);
+}
+
+#[tokio::test]
+async fn download_retries_a_stalled_body_but_keeps_reading_while_progressing() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio::time::{sleep, timeout};
+
+    async fn begin_response(listener: &TcpListener) -> TcpStream {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut lines = BufReader::new(&mut stream).lines();
+        while let Some(line) = lines.next_line().await.unwrap() {
+            if line.is_empty() {
+                break;
+            }
+        }
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        stream
+    }
+
+    // Keep the partial response open until the client times out and retries.
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/file", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        let mut stalled = begin_response(&listener).await;
+        stalled.write_all(b"x").await.unwrap();
+        let mut retry = begin_response(&listener).await;
+        // The whole body takes longer than the idle timeout, but each gap is shorter.
+        for byte in b"file" {
+            sleep(Duration::from_millis(175)).await;
+            retry.write_all(&[*byte]).await.unwrap();
+        }
+    });
+
+    let client = GdeltClient::with_config(ClientConfig {
+        timeout: Duration::from_millis(100),
+        download_idle_timeout: Duration::from_millis(500),
+        retries: 1,
+        backoff_base: Duration::from_millis(5),
+        ..Default::default()
+    })
+    .unwrap();
+    let body = timeout(Duration::from_secs(5), client.download_file(&url))
+        .await
+        .expect("stalled download was never retried")
+        .unwrap();
+    assert_eq!(body, "file");
+    server.await.unwrap();
+}
+
+#[tokio::test]
 async fn timeout_maps_to_timeout_exit_code() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
