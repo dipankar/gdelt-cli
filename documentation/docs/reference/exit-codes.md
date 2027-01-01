@@ -50,7 +50,8 @@ GDELT is rate limited and occasionally flaky, so API requests are retried before
 | Condition | Retried? | Exit code if it persists |
 |-----------|----------|--------------------------|
 | Connection error, reset or truncated body | Yes, with exponential backoff and jitter | 10 |
-| Request timeout (`--timeout`, default 30s) | Yes | 11 |
+| API or file-list request timeout (`--timeout`, default 30s) | Yes | 11 |
+| Data download idle timeout (60s without progress) | Yes | 11 |
 | HTTP 429, or GDELT's "Please limit requests" text | Yes if the wait (`Retry-After`, default 5s) is 10s or less; with `--wait-on-rate-limit`, waits up to `--max-rate-limit-wait` seconds | 12 |
 | HTTP 500, 502, 503, 504 | Yes, honouring `Retry-After` | 13 |
 | HTTP 404 | No | 3 |

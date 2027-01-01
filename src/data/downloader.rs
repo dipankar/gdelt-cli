@@ -176,7 +176,7 @@ impl Downloader {
 
         // Download the file
         debug!("Downloading: {}", file.url);
-        let bytes = match client.get_bytes(&file.url).await {
+        let bytes = match client.download_file(&file.url).await {
             Ok(b) => b,
             Err(e) => {
                 return DownloadResult {

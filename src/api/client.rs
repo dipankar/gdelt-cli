@@ -24,8 +24,10 @@ pub mod endpoints {
 /// Configuration for the GDELT HTTP client
 #[derive(Debug, Clone)]
 pub struct ClientConfig {
-    /// Total time allowed for one HTTP request (connect + headers + body)
+    /// Total time allowed for an API or file-list request (connect + headers + body)
     pub timeout: Duration,
+    /// Maximum time without progress while reading a data file
+    pub download_idle_timeout: Duration,
     /// Time allowed to establish a TCP/TLS connection
     pub connect_timeout: Duration,
     /// Number of retries after the first attempt (0 = no retries)
@@ -45,6 +47,7 @@ impl Default for ClientConfig {
     fn default() -> Self {
         Self {
             timeout: Duration::from_secs(30),
+            download_idle_timeout: Duration::from_secs(60),
             connect_timeout: Duration::from_secs(10),
             retries: 3,
             user_agent: format!("gdelt-cli/{}", env!("CARGO_PKG_VERSION")),
@@ -143,6 +146,7 @@ enum AttemptError {
 #[derive(Debug, Clone)]
 pub struct GdeltClient {
     client: Client,
+    download_client: Client,
     config: ClientConfig,
 }
 
@@ -154,16 +158,26 @@ impl GdeltClient {
 
     /// Create a new GDELT client with custom configuration
     pub fn with_config(config: ClientConfig) -> Result<Self> {
-        let client = Client::builder()
+        let builder = || {
+            Client::builder()
+                .user_agent(&config.user_agent)
+                .gzip(true)
+                .brotli(true)
+        };
+        let client = builder()
             .timeout(config.timeout)
             .connect_timeout(config.connect_timeout.min(config.timeout))
-            .user_agent(&config.user_agent)
-            .gzip(true)
-            .brotli(true)
-            .build()
-            .map_err(GdeltError::Network)?;
+            .build()?;
+        let download_client = builder()
+            .connect_timeout(config.connect_timeout)
+            .read_timeout(config.download_idle_timeout)
+            .build()?;
 
-        Ok(Self { client, config })
+        Ok(Self {
+            client,
+            download_client,
+            config,
+        })
     }
 
     /// Create client with custom timeout
@@ -191,14 +205,19 @@ impl GdeltClient {
     /// not errors while reading the body; prefer [`Self::fetch`] for that.
     #[instrument(skip(self), fields(url = %url))]
     pub async fn get(&self, url: &str) -> Result<Response> {
-        self.with_retries(url, |resp| async move { Ok(resp) }).await
+        self.with_retries(&self.client, url, |resp| async move { Ok(resp) })
+            .await
     }
 
     /// Execute a GET request with retries, reading the whole body inside the
     /// retry loop so that truncated or reset transfers are retried too.
     #[instrument(skip(self), fields(url = %url))]
     pub async fn fetch(&self, url: &str) -> Result<Fetched> {
-        self.with_retries(url, |resp| async move {
+        self.fetch_with(&self.client, url).await
+    }
+
+    async fn fetch_with(&self, client: &Client, url: &str) -> Result<Fetched> {
+        self.with_retries(client, url, |resp| async move {
             let content_type = resp
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
@@ -214,7 +233,7 @@ impl GdeltClient {
         .await
     }
 
-    async fn with_retries<T, F, Fut>(&self, url: &str, read: F) -> Result<T>
+    async fn with_retries<T, F, Fut>(&self, client: &Client, url: &str, read: F) -> Result<T>
     where
         F: Fn(Response) -> Fut,
         Fut: std::future::Future<Output = std::result::Result<T, AttemptError>>,
@@ -223,7 +242,7 @@ impl GdeltClient {
         let mut rate_limit_waits: u32 = 0;
 
         loop {
-            let outcome = match self.client.get(url).send().await {
+            let outcome = match client.get(url).send().await {
                 Ok(response) => Self::classify_response(response, &read).await,
                 Err(e) => Err(Self::classify_transport(e)),
             };
@@ -363,9 +382,9 @@ impl GdeltClient {
         Ok(self.fetch(url).await?.body)
     }
 
-    /// Download a file from a URL (alias for get_bytes)
+    /// Download a data file with an idle timeout that resets on each read.
     pub async fn download_file(&self, url: &str) -> Result<bytes::Bytes> {
-        self.get_bytes(url).await
+        Ok(self.fetch_with(&self.download_client, url).await?.body)
     }
 
     /// Build a URL with query parameters

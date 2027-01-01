@@ -82,7 +82,7 @@ pub struct GlobalArgs {
     #[arg(long, global = true, conflicts_with = "no_cache")]
     pub cache_only: bool,
 
-    /// Request timeout in seconds
+    /// Total timeout in seconds for API and file-list requests. Data downloads use a 60s idle timeout
     #[arg(long, global = true, default_value = "30")]
     pub timeout: u64,
 
